@@ -1350,3 +1350,32 @@ button, input, textarea, select { font-family: inherit; }
 .support-closed-note { margin:14px 18px; padding:13px; border:1px solid #ffffff17; border-radius:9px; color:#aab7af; background:#ffffff06; font-size:10px; text-align:center; }
 @media (max-width:900px) { .support-layout { grid-template-columns:1fr; } .support-ticket-items { max-height:300px; } .support-conversation-panel { min-height:440px; } }
 @media (max-width:560px) { .support-conversation-heading { padding:15px; } .support-messages { padding:13px; } .support-message { max-width:96%; } .support-reply-form { grid-template-columns:1fr; padding:13px; } .support-reply-form button { width:100%; } .support-meeting-link { flex-wrap:wrap; margin-inline:12px; } .support-meeting-link b { width:100%; } }
+
+
+/* Course completion status on home and archive cards */
+.playlist-status-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  backdrop-filter: blur(8px);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.playlist-status-badge.completed {
+  color: #9cf2b7;
+  border-color: rgba(110, 231, 150, .38);
+  background: rgba(12, 54, 31, .88);
+}
+.playlist-status-badge.ongoing {
+  color: #ffaaaa;
+  border-color: rgba(248, 113, 113, .4);
+  background: rgba(70, 20, 25, .9);
+}

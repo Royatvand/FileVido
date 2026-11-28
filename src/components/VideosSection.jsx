@@ -60,6 +60,7 @@ function VideosSection({ archive = false }) {
           description: playlist.description || '',
           cover: playlist.cover_url || '',
           createdAt: playlist.created_at,
+          isCompleted: playlist.is_completed === true,
           videoIds: (membershipRows || [])
             .filter((item) => item.playlist_id === playlist.id)
             .sort((a, b) => a.position - b.position)

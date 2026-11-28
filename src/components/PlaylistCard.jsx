@@ -41,6 +41,9 @@ function PlaylistCard({ playlist }) {
     <a className="video-card playlist-card" href={`/video/${playlist.firstVideoId}`} aria-label={`شروع دوره: ${playlist.title}`}>
       <div className="video-thumb">
         <img src={playlist.cover} alt="" loading="lazy" />
+        <span className={`playlist-status-badge ${playlist.isCompleted ? "completed" : "ongoing"}`}>
+          {playlist.isCompleted ? "پایان دوره" : "در حال برگزاری"}
+        </span>
         <span className="video-play" aria-hidden="true">▶</span>
         <span className="playlist-badge">دوره · {lessons} جلسه</span>
       </div>

@@ -4,6 +4,7 @@ import About from './pages/About'
 import NotFound from './pages/NotFound'
 import VideosSection from './components/VideosSection'
 import HomeIndicators from './components/HomeIndicators'
+import HomeInterviews from './components/HomeInterviews'
 import BannerSlider from './components/BannerSlider'
 import AnimatedText from './components/animated/AnimatedText'
 import VideoPage from './pages/VideoPage'
@@ -211,6 +212,7 @@ function App() {
           </section>
           <BannerSlider />
           <VideosSection />
+          <HomeInterviews />
           <HomeIndicators />
         </main>
       ) : isVideos ? (

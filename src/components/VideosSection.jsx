@@ -30,13 +30,15 @@ function VideosSection({ archive = false }) {
     let active = true
     async function loadPublishedVideos() {
       try {
-        const [rows, categoryRows, playlistRows, membershipRows] = await Promise.all([
+        let [rows, categoryRows, playlistRows, membershipRows] = await Promise.all([
           supabase.select('videos', '&status=eq.published&order=created_at.desc'),
           supabase.select('categories', '&order=name.asc').catch(() => []),
           supabase.select('playlists', '&status=eq.published&order=created_at.desc').catch(() => []),
           supabase.select('playlist_videos', '&order=position.asc').catch(() => []),
         ])
         if (!active || !rows) return
+        // مصاحبه‌ها بخش جدا در صفحه اصلی دارند و در دوره‌ها/ویدیوهای تکی نمی‌آیند
+        rows = rows.filter((video) => video.kind !== 'interview')
         const categoryNames = new Map((categoryRows || []).map((item) => [item.id, item.name]))
         setVideos(rows.map((video) => ({
           id: video.slug,

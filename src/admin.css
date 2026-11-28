@@ -460,3 +460,5 @@
 .admin-support-no-selection strong { color:#dce8df; }
 @media (max-width:900px) { .admin-support-layout { grid-template-columns:1fr; } .admin-support-ticket-list { max-height:340px; } }
 @media (max-width:560px) { .admin-support-stats { grid-template-columns:1fr; } .admin-support-detail>.admin-panel-heading { align-items:flex-start; } .admin-support-reply>div { justify-content:stretch; } .admin-support-reply>div button { flex:1; } }
+
+.admin-kind-tag { margin-inline-start: 8px; padding: 1px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); color: var(--accent); font-size: 10px; font-style: normal; font-weight: 700; vertical-align: middle; }

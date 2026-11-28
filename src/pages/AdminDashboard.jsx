@@ -8,12 +8,13 @@ import AdminAppVersions from '../components/AdminAppVersions'
 import AdminSupportTickets from '../components/AdminSupportTickets'
 import AdminAnalytics from '../components/AdminAnalytics'
 import { extractAparatId } from '../lib/aparat'
-import { LuVideo, LuCirclePlus, LuFolderTree, LuListVideo, LuImage, LuChartCandlestick, LuSmartphone, LuExternalLink, LuLogOut, LuFilm, LuCircleCheck, LuPencilLine, LuLayers, LuLifeBuoy, LuChartNoAxesCombined } from 'react-icons/lu'
+import { LuVideo, LuCirclePlus, LuFolderTree, LuListVideo, LuImage, LuChartCandlestick, LuSmartphone, LuExternalLink, LuLogOut, LuFilm, LuCircleCheck, LuPencilLine, LuLayers, LuLifeBuoy, LuChartNoAxesCombined, LuMic } from 'react-icons/lu'
 
 const emptyForm = {
   title: '', slug: '', description: '', aparat_id: '', cover_url: '',
   category_id: '', duration: '', level: 'مقدماتی', instructor: '',
   tags: '', is_featured: false, status: 'draft', playlist_ids: [],
+  kind: 'lesson', hasKind: false,
 }
 
 
@@ -21,6 +22,7 @@ const ADMIN_NAV = [
   { label: 'محتوای آموزشی', items: [
     { id: 'videos', label: 'ویدیوها', Icon: LuVideo },
     { id: 'form', label: 'افزودن ویدیو', Icon: LuCirclePlus },
+    { id: 'interview-form', label: 'افزودن مصاحبه تریدر', Icon: LuMic },
     { id: 'categories', label: 'دسته‌بندی‌ها', Icon: LuFolderTree },
     { id: 'playlists', label: 'پلی‌لیست‌ها', Icon: LuListVideo },
   ] },
@@ -138,6 +140,7 @@ function AdminDashboard() {
       level: video.level || 'مقدماتی', instructor: video.instructor || '',
       tags: (video.tags || []).join(', '), is_featured: Boolean(video.is_featured),
       status: video.status || 'draft',
+      kind: video.kind === 'interview' ? 'interview' : 'lesson', hasKind: video.kind !== undefined,
       playlist_ids: (memberships || []).map((item) => item.playlist_id),
     })
     setActiveTab('form')
@@ -177,6 +180,8 @@ function AdminDashboard() {
         tags: form.tags.split(',').map((tag) => tag.trim()).filter(Boolean),
         is_featured: form.is_featured,
         status: form.status,
+        // ستون kind فقط وقتی ارسال می‌شود که لازم باشد تا قبل از اجرای SQL مصاحبه‌ها، ذخیره ویدیوهای عادی خراب نشود
+        ...(form.kind === 'interview' || form.hasKind ? { kind: form.kind } : {}),
         published_at: form.status === 'published' ? new Date().toISOString() : null,
         updated_at: new Date().toISOString(),
       }
@@ -193,8 +198,9 @@ function AdminDashboard() {
       setActiveTab('videos')
       await loadData()
     } catch (error) {
+      const missingKind = /column.*kind|kind.*column|PGRST204/i.test(error.message || '')
       const duplicate = /videos_slug_key|duplicate key/i.test(error.message || '')
-      setNotice({ type: 'error', text: duplicate ? 'این شناسه صفحه (Slug) قبلاً برای ویدیوی دیگری استفاده شده است. فیلد Slug را خالی بگذار یا مقدار دیگری وارد کن.' : error.message })
+      setNotice({ type: 'error', text: missingKind ? 'ستون «نوع محتوا» هنوز در دیتابیس ساخته نشده؛ فایل supabase/trader-interviews.sql را در Supabase اجرا کن.' : duplicate ? 'این شناسه صفحه (Slug) قبلاً برای ویدیوی دیگری استفاده شده است. فیلد Slug را خالی بگذار یا مقدار دیگری وارد کن.' : error.message })
     } finally {
       setSaving(false)
     }
@@ -233,12 +239,13 @@ function AdminDashboard() {
   function selectTab(id) {
     if (id === 'videos') { resetForm(); setActiveTab('videos') }
     else if (id === 'form') { resetForm(); setActiveTab('form'); loadData() }
+    else if (id === 'interview-form') { resetForm(); setForm({ ...emptyForm, kind: 'interview' }); setActiveTab('form'); loadData() }
     else setActiveTab(id)
   }
 
   const tabTitle =
     activeTab === 'videos' ? 'ویدیوها'
-      : activeTab === 'form' ? (editingId ? 'ویرایش ویدیو' : 'افزودن ویدیوی جدید')
+      : activeTab === 'form' ? (editingId ? (form.kind === 'interview' ? 'ویرایش مصاحبه' : 'ویرایش ویدیو') : (form.kind === 'interview' ? 'افزودن مصاحبه تریدر' : 'افزودن ویدیوی جدید'))
         : activeTab === 'banners' ? 'اسلایدر صفحه اصلی'
           : activeTab === 'playlists' ? 'مدیریت پلی‌لیست‌ها'
             : activeTab === 'indicators' ? 'اندیکاتورها و اسکریپت‌ها'
@@ -290,7 +297,7 @@ function AdminDashboard() {
               <div className="admin-search"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="جست‌وجوی عنوان ویدیو..." /></div>
               {loading ? <div className="admin-empty">در حال دریافت اطلاعات...</div> : filteredVideos.length === 0 ? <div className="admin-empty">هنوز ویدیویی ثبت نشده است.</div> : (
                 <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>ویدیو</th><th>دسته‌بندی</th><th>وضعیت</th><th>تاریخ ثبت</th><th>عملیات</th></tr></thead><tbody>
-                  {filteredVideos.map((video) => <tr key={video.id}><td><div className="admin-video-cell"><img src={video.cover_url || '/covers/cover-1.svg'} alt="" /><span><strong>{video.title}</strong><small>{video.aparat_id}</small></span></div></td><td>{categories.find((item) => item.id === video.category_id)?.name || '—'}</td><td><span className={`admin-status ${video.status}`}>{video.status === 'published' ? 'منتشرشده' : 'پیش‌نویس'}</span></td><td>{new Date(video.created_at).toLocaleDateString('fa-IR')}</td><td><div className="admin-row-actions"><button onClick={() => startEdit(video)}>ویرایش</button><button className="danger" onClick={() => handleDelete(video)}>حذف</button><a href={`/video/${video.slug}`} target="_blank" rel="noreferrer">مشاهده</a></div></td></tr>)}
+                  {filteredVideos.map((video) => <tr key={video.id}><td><div className="admin-video-cell"><img src={video.cover_url || '/covers/cover-1.svg'} alt="" /><span><strong>{video.title}{video.kind === 'interview' && <em className="admin-kind-tag">مصاحبه</em>}</strong><small>{video.aparat_id}</small></span></div></td><td>{categories.find((item) => item.id === video.category_id)?.name || '—'}</td><td><span className={`admin-status ${video.status}`}>{video.status === 'published' ? 'منتشرشده' : 'پیش‌نویس'}</span></td><td>{new Date(video.created_at).toLocaleDateString('fa-IR')}</td><td><div className="admin-row-actions"><button onClick={() => startEdit(video)}>ویرایش</button><button className="danger" onClick={() => handleDelete(video)}>حذف</button><a href={`/video/${video.slug}`} target="_blank" rel="noreferrer">مشاهده</a></div></td></tr>)}
                 </tbody></table></div>
               )}
             </div>
@@ -301,6 +308,7 @@ function AdminDashboard() {
           <form className="admin-panel admin-video-form" onSubmit={handleVideoSubmit}>
             <div className="admin-panel-heading"><div><h2>{editingId ? 'ویرایش اطلاعات ویدیو' : 'اطلاعات ویدیوی جدید'}</h2><p>اطلاعات نمایش ویدیو را تکمیل کنید.</p></div></div>
             <div className="admin-form-grid">
+              <label>نوع محتوا<select name="kind" value={form.kind} onChange={updateField}><option value="lesson">ویدیوی آموزشی</option><option value="interview">مصاحبه با تریدر</option></select></label>
               <label>عنوان ویدیو *<input name="title" value={form.title} onChange={updateField} required placeholder="مثلاً آموزش تحلیل تکنیکال" /></label>
               <label>شناسه یکتای صفحه (Slug)<input name="slug" value={form.slug} onChange={updateField} placeholder="اگر خالی باشد خودکار ساخته می‌شود" /></label>
               <label className="full">لینک یا کد ویدیوی آپارات
@@ -331,7 +339,7 @@ function AdminDashboard() {
                 </div>}
               </div>
               <label>مدت ویدیو<input name="duration" value={form.duration} onChange={updateField} placeholder="مثلاً 18:45" /></label>
-              <label>مدرس<input name="instructor" value={form.instructor} onChange={updateField} placeholder="نام مدرس" /></label>
+              <label>{form.kind === 'interview' ? 'نام تریدر' : 'مدرس'}<input name="instructor" value={form.instructor} onChange={updateField} placeholder={form.kind === 'interview' ? 'نام تریدر مصاحبه‌شونده' : 'نام مدرس'} /></label>
               <label>سطح آموزش<select name="level" value={form.level} onChange={updateField}><option>مقدماتی</option><option>متوسط</option><option>پیشرفته</option></select></label>
               <IconTextarea label="توضیحات" name="description" rows={5} value={form.description} onChange={updateField} placeholder="توضیحات کامل ویدیو..." />
               <label className="full">تگ‌ها<input name="tags" value={form.tags} onChange={updateField} placeholder="پرایس اکشن، تحلیل تکنیکال، ترید (با کاما جدا کنید)" /></label>

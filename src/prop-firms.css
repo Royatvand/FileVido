@@ -1216,3 +1216,53 @@
   .prop-telegram-orbit.orbit-one { animation: none; }
   .prop-telegram-invite, .prop-telegram-button { transition: none; }
 }
+
+/* Chart palette: neon blue on near-black (bar + line charts) */
+.prop-ranking-chart,
+.prop-line-chart {
+  --pf-neon: #1fc8ff;
+  --pf-neon-soft: #8fe6ff;
+  border-color: rgba(31, 200, 255, .16);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(31, 200, 255, .09), transparent 60%),
+    #03060d;
+  box-shadow: inset 0 0 0 1px rgba(31, 200, 255, .04), 0 0 32px rgba(31, 200, 255, .05);
+}
+.prop-chart-caption strong,
+.prop-line-chart-caption strong { color: #eaf8ff; }
+.prop-chart-caption span,
+.prop-line-chart-caption span { color: #7f98ad; }
+.prop-line-chart-caption .prop-line-chart-note {
+  border-color: rgba(31, 200, 255, .22);
+  color: var(--pf-neon-soft);
+  background: rgba(31, 200, 255, .06);
+}
+.prop-chart-bar {
+  min-height: 28px;
+  border-color: rgba(31, 200, 255, .55);
+  background: linear-gradient(180deg, rgba(31, 200, 255, .6), rgba(31, 200, 255, .07));
+  box-shadow: 0 -4px 22px rgba(31, 200, 255, .16);
+}
+.prop-chart-bar span { color: #fff; }
+.prop-chart-column.is-first .prop-chart-bar {
+  border-color: #8fe6ff;
+  background: linear-gradient(180deg, #38d4ff, rgba(31, 200, 255, .12));
+  box-shadow: 0 -4px 30px rgba(31, 200, 255, .38);
+}
+.prop-chart-column.is-first .prop-chart-company strong { color: var(--pf-neon-soft); }
+.prop-chart-column.is-empty .prop-chart-bar { min-height: 8px; }
+.prop-chart-bar-area { border-bottom-color: rgba(31, 200, 255, .22); }
+.prop-chart-company .prop-ranking-logo { border-color: rgba(31, 200, 255, .2); background: #060c17; color: var(--pf-neon); }
+.prop-chart-column-footer a:hover { border-color: rgba(31, 200, 255, .5); color: var(--pf-neon); }
+.prop-line-grid { stroke: rgba(31, 200, 255, .13); }
+.prop-line-month-grid { stroke: rgba(31, 200, 255, .055); }
+.prop-line-axis { stroke: rgba(31, 200, 255, .3); }
+.prop-line-y-label { fill: #7f98ad; }
+.prop-line-month-fa { fill: #d3e6f2; }
+.prop-line-month-en { fill: #6a8296; }
+.prop-line-series-path { filter: drop-shadow(0 0 5px currentColor); }
+.prop-line-chart-legend { border-top-color: rgba(31, 200, 255, .12); }
+.prop-line-chart-legend span { color: #b9ccdb; }
+.prop-line-chart-legend i { box-shadow: 0 0 8px rgba(255, 255, 255, .25); }
+.prop-line-chart-scroll { scrollbar-color: rgba(31, 200, 255, .4) rgba(255, 255, 255, .035); }
+#prop-leaderboard-title small { font-size: .55em; font-weight: 500; color: #8fa296; letter-spacing: .2px; }

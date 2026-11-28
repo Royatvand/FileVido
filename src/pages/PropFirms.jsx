@@ -21,10 +21,11 @@ const GREGORIAN_MONTH_RANGES = [
   'Jul–Aug', 'Aug–Sep', 'Sep–Oct', 'Oct–Nov',
   'Nov–Dec', 'Dec–Jan', 'Jan–Feb', 'Feb–Mar',
 ]
+// پالت نئونی روی زمینه مشکی؛ ۱۲ رنگ تا در یک سال با بیش از ۱۰ شرکت هم رنگ تکراری نشود
 const CHART_COLORS = [
-  '#62d997', '#62b7e8', '#e7b65c', '#bd91f2',
-  '#ed8798', '#75c6bb', '#e58b51', '#9ca9f8',
-  '#c4d96c', '#db91d0',
+  '#1fc8ff', '#4d7cff', '#00ffd5', '#b36bff',
+  '#ff4fd8', '#ffe14d', '#ff7a45', '#7dff6b',
+  '#5ef2ff', '#a3b8ff', '#ff5d7a', '#e8f0ff',
 ]
 const RANK_LIMIT = 10
 
@@ -50,7 +51,8 @@ function readInitialSelection() {
 }
 
 function faNumber(value) {
-  return new Intl.NumberFormat('fa-IR').format(value)
+  // useGrouping: بدون جداکننده هزارگان؛ وگرنه سال ۱۴۰۵ به «۱٬۴۰۵» تبدیل می‌شود
+  return new Intl.NumberFormat('fa-IR', { useGrouping: false }).format(value)
 }
 
 function FirmLogo({ src, name }) {
@@ -62,8 +64,8 @@ function FirmLogo({ src, name }) {
 }
 
 function PropFirms() {
-  const currentDate = useMemo(getJalaliDate, [])
-  const initialSelection = useMemo(readInitialSelection, [])
+  const currentDate = useMemo(() => getJalaliDate(), [])
+  const initialSelection = useMemo(() => readInitialSelection(), [])
   const [rankings, setRankings] = useState([])
   const [selectedYear, setSelectedYear] = useState(initialSelection.year)
   const [selectedMonth, setSelectedMonth] = useState(initialSelection.month)
@@ -244,7 +246,7 @@ function PropFirms() {
                       strokeWidth="3"
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      className="prop-line-series-path"
+                      className="prop-line-series-path" style={{ color: item.color }}
                     />
                   )}
                   {item.points.map((point) => (
@@ -254,7 +256,7 @@ function PropFirms() {
                       cy={yForRank(point.rank)}
                       r="5"
                       fill={item.color}
-                      stroke="#102019"
+                      stroke="#03060d"
                       strokeWidth="2"
                     >
                       <title>{item.name} · {MONTHS[point.month - 1]} · رتبه {faNumber(point.rank)}</title>
@@ -293,11 +295,6 @@ function PropFirms() {
             <span>ستون بلندتر یعنی رتبه بهتر؛ این نمودار امتیاز عملکرد را نمایش نمی‌دهد.</span>
           </div>
           <div className="prop-chart-plot">
-            <div className="prop-chart-gridlines" aria-hidden="true">
-              <span>۱</span>
-              <span>۵</span>
-              <span>۱۰</span>
-            </div>
             <div className="prop-chart-columns">
               {chartSlots.map(({ rank, item }) => {
                 const barHeight = item ? Math.round(((RANK_LIMIT + 1 - rank) / RANK_LIMIT) * 100) : 5
@@ -407,7 +404,7 @@ function PropFirms() {
           <div className="prop-leaderboard-heading">
             <div>
               <span className="prop-section-kicker">{isCurrentMonth ? 'رتبه‌بندی ماه جاری' : 'آرشیو رتبه‌بندی'}</span>
-              <h2 id="prop-leaderboard-title">{MONTHS[selectedMonth - 1]} / {GREGORIAN_MONTH_RANGES[selectedMonth - 1]} {faNumber(selectedYear)}</h2>
+              <h2 id="prop-leaderboard-title">{MONTHS[selectedMonth - 1]} {faNumber(selectedYear)} <small>({GREGORIAN_MONTH_RANGES[selectedMonth - 1]})</small></h2>
               <p>جایگاه ۱ تا ۱۰ پراپ‌فرم‌های منتخب این ماه</p>
             </div>
             <div className="prop-leaderboard-actions">

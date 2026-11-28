@@ -16,7 +16,7 @@ function AdminPlaylists({ onNotice }) {
   const [memberships, setMemberships] = useState([])
   const [selectedId, setSelectedId] = useState('')
   const [editingId, setEditingId] = useState(null)
-  const [form, setForm] = useState({ title: '', slug: '', description: '', status: 'draft', cover_url: '' })
+  const [form, setForm] = useState({ title: '', slug: '', description: '', status: 'draft', is_completed: false, cover_url: '' })
   const [selectedCover, setSelectedCover] = useState(null)
   const [coverPreview, setCoverPreview] = useState('')
   const [coverRemoved, setCoverRemoved] = useState(false)
@@ -56,11 +56,11 @@ function AdminPlaylists({ onNotice }) {
 
   function updateField(event) {
     const { name, value } = event.target
-    setForm((current) => ({ ...current, [name]: value }))
+    setForm((current) => ({ ...current, [name]: name === 'is_completed' ? value === 'true' : value }))
   }
 
   function resetForm() {
-    setForm({ title: '', slug: '', description: '', status: 'draft', cover_url: '' })
+    setForm({ title: '', slug: '', description: '', status: 'draft', is_completed: false, cover_url: '' })
     setSelectedCover(null)
     setCoverPreview('')
     setCoverRemoved(false)
@@ -90,7 +90,7 @@ function AdminPlaylists({ onNotice }) {
   }
 
   function editPlaylist(playlist) {
-    setForm({ title: playlist.title, slug: playlist.slug, description: playlist.description || '', status: playlist.status, cover_url: playlist.cover_url || '' })
+    setForm({ title: playlist.title, slug: playlist.slug, description: playlist.description || '', status: playlist.status, is_completed: playlist.is_completed === true, cover_url: playlist.cover_url || '' })
     setSelectedCover(null)
     setCoverPreview(playlist.cover_url || '')
     setCoverRemoved(false)
@@ -112,6 +112,7 @@ function AdminPlaylists({ onNotice }) {
         slug: form.slug.trim() || slugify(form.title) || 'playlist-' + Date.now(),
         description: form.description.trim(),
         status: form.status,
+        is_completed: form.is_completed,
         updated_at: new Date().toISOString(),
       }
       // ستون cover_url فقط وقتی فرستاده می‌شود که کاوری وجود دارد یا حذف شده؛ تا قبل از اجرای SQL هم ذخیره بقیه فیلدها کار کند
@@ -180,6 +181,7 @@ function AdminPlaylists({ onNotice }) {
           </div>
           <label className="full">توضیحات<textarea name="description" rows="3" value={form.description} onChange={updateField} placeholder="توضیح کوتاه درباره این مجموعه..." /></label>
           <label>وضعیت انتشار<select name="status" value={form.status} onChange={updateField}><option value="draft">پیش‌نویس</option><option value="published">انتشار عمومی</option></select></label>
+          <label>وضعیت دوره<select name="is_completed" value={String(form.is_completed)} onChange={updateField}><option value="false">در حال برگزاری</option><option value="true">پایان دوره</option></select></label>
         </div>
         <div className="admin-form-actions">
           {editingId && <button type="button" className="admin-secondary-button" onClick={resetForm}>لغو ویرایش</button>}
@@ -196,7 +198,7 @@ function AdminPlaylists({ onNotice }) {
               return (
                 <article key={playlist.id} className={selectedId === playlist.id ? 'selected' : ''}>
                   {playlist.cover_url && <img className="admin-playlist-thumb" src={playlist.cover_url} alt="" />}
-                  <div className="admin-playlist-info"><strong>{playlist.title}</strong><small>{count} ویدیو · {playlist.status === 'published' ? 'منتشرشده' : 'پیش‌نویس'}</small></div>
+                  <div className="admin-playlist-info"><strong>{playlist.title}</strong><small>{count} ویدیو · {playlist.status === 'published' ? 'منتشرشده' : 'پیش‌نویس'} · {playlist.is_completed ? 'پایان دوره' : 'در حال برگزاری'}</small></div>
                   <div className="admin-row-actions">
                     <button type="button" onClick={() => setSelectedId(playlist.id)}>ترتیب ویدیوها</button>
                     <button type="button" onClick={() => editPlaylist(playlist)}>ویرایش</button>

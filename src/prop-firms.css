@@ -1293,3 +1293,17 @@
   .prop-ranking-logo { width: 88px; height: 56px; border-radius: 12px; }
   .prop-chart-company .prop-ranking-logo { width: 60px; height: 44px; }
 }
+
+/* Month card count: stacked number + label (the old "۷ / ۱۰" string scrambled in RTL and wrapped) */
+.prop-month-logo.has-count {
+  align-content: center;
+  gap: 1px;
+  padding: 3px;
+  color: color-mix(in srgb, var(--accent) 78%, white);
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  line-height: 1;
+  white-space: nowrap;
+}
+.prop-month-logo.has-count b { font-size: 18px; font-weight: 800; }
+.prop-month-logo.has-count em { font-size: 9px; font-style: normal; opacity: .8; }

@@ -492,7 +492,11 @@ function PropFirms() {
                       </span>
                       {monthRankings.length ? <LuTrophy aria-label="رتبه‌بندی منتشرشده" /> : <span className="prop-month-empty-dot" />}
                     </span>
-                    <span className="prop-month-logo">{monthRankings.length ? faNumber(monthRankings.length) + ' / ۱۰' : <LuCalendarDays aria-hidden="true" />}</span>
+                    <span className={'prop-month-logo' + (monthRankings.length ? ' has-count' : '')}>
+                      {monthRankings.length
+                        ? <><b>{faNumber(monthRankings.length)}</b><em>از {faNumber(RANK_LIMIT)}</em></>
+                        : <LuCalendarDays aria-hidden="true" />}
+                    </span>
                     <strong>{monthRankings.length ? 'فهرست منتشرشده' : 'بدون رتبه‌بندی'}</strong>
                     <small>{monthRankings.length ? faNumber(monthRankings.length) + ' رتبه ثبت شده' : 'هنوز منتشر نشده'}</small>
                   </button>

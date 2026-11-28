@@ -56,9 +56,12 @@ function faNumber(value) {
 }
 
 function FirmLogo({ src, name }) {
+  const [failedSrc, setFailedSrc] = useState('')
   return (
     <div className="prop-ranking-logo">
-      {src ? <img src={src} alt={'لوگوی ' + name} loading="lazy" /> : <LuTrophy aria-hidden="true" />}
+      {src && failedSrc !== src
+        ? <img src={src} alt={'لوگوی ' + name} loading="lazy" decoding="async" onError={() => setFailedSrc(src)} />
+        : <LuTrophy aria-hidden="true" />}
     </div>
   )
 }

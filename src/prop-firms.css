@@ -772,7 +772,7 @@
 .prop-chart-columns {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(10, minmax(66px, 1fr));
+  grid-template-columns: repeat(var(--prop-cols, 10), minmax(66px, 1fr));
   gap: 8px;
   min-width: 0;
   padding-inline-start: 28px;
@@ -884,18 +884,18 @@
 
 @media (max-width: 850px) {
   .prop-leaderboard-actions { flex-wrap: wrap; }
-  .prop-chart-columns { grid-template-columns: repeat(10, minmax(76px, 1fr)); overflow-x: auto; padding-bottom: 8px; }
+  .prop-chart-columns { grid-template-columns: repeat(var(--prop-cols, 10), minmax(76px, 1fr)); overflow-x: auto; padding-bottom: 8px; }
   .prop-chart-plot { overflow-x: auto; }
-  .prop-chart-gridlines { inset-inline-end: 0; min-width: 790px; }
-  .prop-chart-columns { min-width: 790px; }
+  .prop-chart-gridlines { inset-inline-end: 0; min-width: calc(var(--prop-cols, 10) * 79px); }
+  .prop-chart-columns { min-width: calc(var(--prop-cols, 10) * 79px); }
 }
 @media (max-width: 600px) {
   .prop-view-switcher { width: fit-content; }
   .prop-view-switcher button { min-height: 30px; padding: 0 10px; }
   .prop-ranking-chart { padding: 13px; }
   .prop-chart-caption { align-items: flex-start; flex-direction: column; gap: 5px; }
-  .prop-chart-columns { min-width: 790px; gap: 6px; padding-inline-start: 24px; }
-  .prop-chart-gridlines { min-width: 790px; }
+  .prop-chart-columns { min-width: calc(var(--prop-cols, 10) * 79px); gap: 6px; padding-inline-start: 24px; }
+  .prop-chart-gridlines { min-width: calc(var(--prop-cols, 10) * 79px); }
 }
 
 

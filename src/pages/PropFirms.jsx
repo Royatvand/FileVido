@@ -184,7 +184,9 @@ function PropFirms() {
       const chartTop = 28
       const chartBottom = 282
       const xForMonth = (month) => chartRight - ((month - 1) / 11) * (chartRight - chartLeft)
-      const yForRank = (rank) => chartTop + ((rank - 1) / (RANK_LIMIT - 1)) * (chartBottom - chartTop)
+      const maxRank = Math.min(RANK_LIMIT, Math.max(2, ...yearlyRankings.map((item) => Number(item.rank_position || 1))))
+      const yForRank = (rank) => chartTop + ((rank - 1) / (maxRank - 1)) * (chartBottom - chartTop)
+      const rankTicks = [...new Set([1, Math.ceil(maxRank / 2), maxRank])]
       const series = firmNames.map((name, index) => {
         const points = yearlyRankings
           .filter((item) => item.firm_name_snapshot === name)
@@ -221,7 +223,7 @@ function PropFirms() {
           </div>
           <div className="prop-line-chart-scroll">
             <svg className="prop-line-chart-svg" viewBox="0 0 1040 382" role="img" aria-label={'نمودار خطی تغییر رتبه پراپ‌فرم‌ها در سال ' + faNumber(selectedYear)}>
-              { [1, 3, 5, 7, 10].map((rank) => (
+              {rankTicks.map((rank) => (
                 <g key={'rank-grid-' + rank}>
                   <line x1={chartLeft} x2={chartRight} y1={yForRank(rank)} y2={yForRank(rank)} className="prop-line-grid" />
                   <text x="48" y={yForRank(rank) + 4} className="prop-line-y-label" textAnchor="middle">{faNumber(rank)}</text>
@@ -284,11 +286,12 @@ function PropFirms() {
       )
     }
 
-    const rankedItems = new Map(items.map((item) => [Number(item.rank_position || 1), item]))
-    const chartSlots = Array.from({ length: RANK_LIMIT }, (_, index) => ({
-      rank: index + 1,
-      item: rankedItems.get(index + 1) || null,
-    }))
+    // فقط رتبه‌هایی که ثبت شده‌اند نمایش داده می‌شوند؛ جای خالی تا ۱۰ ساخته نمی‌شود
+    const chartSlots = items
+      .slice()
+      .sort((a, b) => Number(a.rank_position || 1) - Number(b.rank_position || 1))
+      .map((item, index) => ({ rank: Number(item.rank_position || index + 1), item }))
+    const barCount = Math.max(chartSlots.length, 1)
 
     if (mode === 'chart') {
       return (
@@ -298,12 +301,12 @@ function PropFirms() {
             <span>ستون بلندتر یعنی رتبه بهتر؛ این نمودار امتیاز عملکرد را نمایش نمی‌دهد.</span>
           </div>
           <div className="prop-chart-plot">
-            <div className="prop-chart-columns">
+            <div className="prop-chart-columns" style={{ '--prop-cols': barCount }}>
               {chartSlots.map(({ rank, item }) => {
-                const barHeight = item ? Math.round(((RANK_LIMIT + 1 - rank) / RANK_LIMIT) * 100) : 5
+                const barHeight = Math.round(((barCount + 1 - Math.min(rank, barCount)) / barCount) * 100)
                 return (
                   <article
-                    className={'prop-chart-column' + (rank === 1 ? ' is-first' : '') + (!item ? ' is-empty' : '')}
+                    className={'prop-chart-column' + (rank === 1 ? ' is-first' : '')}
                     key={'chart-' + rank}
                   >
                     <div className="prop-chart-company">
@@ -339,18 +342,6 @@ function PropFirms() {
     return (
       <div className="prop-ranking-list">
         {chartSlots.map(({ rank, item }) => {
-          if (!item) {
-            return (
-              <div className="prop-ranking-row is-empty" key={'empty-' + rank}>
-                <span className="prop-ranking-number">{faNumber(rank)}</span>
-                <div className="prop-ranking-empty-copy">
-                  <strong>رتبه {faNumber(rank)}</strong>
-                  <span>هنوز ثبت نشده</span>
-                </div>
-              </div>
-            )
-          }
-
           return (
             <article className={'prop-ranking-row' + (rank === 1 ? ' rank-first' : '')} key={item.id}>
               <div className="prop-ranking-number" aria-label={'رتبه ' + faNumber(rank)}>
@@ -494,7 +485,7 @@ function PropFirms() {
                     </span>
                     <span className={'prop-month-logo' + (monthRankings.length ? ' has-count' : '')}>
                       {monthRankings.length
-                        ? <><b>{faNumber(monthRankings.length)}</b><em>از {faNumber(RANK_LIMIT)}</em></>
+                        ? <><b>{faNumber(monthRankings.length)}</b><em>شرکت</em></>
                         : <LuCalendarDays aria-hidden="true" />}
                     </span>
                     <strong>{monthRankings.length ? 'فهرست منتشرشده' : 'بدون رتبه‌بندی'}</strong>

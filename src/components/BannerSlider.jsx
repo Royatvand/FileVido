@@ -71,7 +71,7 @@ function BannerSlider() {
   }
 
   return (
-    <section className="banner-section" aria-roledescription="carousel" aria-label="ویدیوهای جدید">
+    <section className="banner-section" aria-roledescription="carousel" aria-label="بنرهای صفحه اصلی">
       <div
         className="banner-slider"
         onMouseEnter={() => setPaused(true)}
@@ -93,7 +93,6 @@ function BannerSlider() {
                 <img src={banner.image_url} alt="" loading={position === 0 ? 'eager' : 'lazy'} draggable="false" />
                 <span className="banner-shade" />
                 <span className="banner-copy">
-                  <span className="banner-tag">ویدیوی جدید</span>
                   <strong>{banner.title}</strong>
                   {banner.subtitle && <span className="banner-subtitle">{banner.subtitle}</span>}
                   {banner.link_url && <span className="banner-cta liquid-glass-action">مشاهده <span className="liquid-glass-action-arrow" aria-hidden="true">←</span></span>}

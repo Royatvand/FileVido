@@ -51,9 +51,43 @@ async function request(path, options = {}, token) {
 
   const result = response.status === 204 ? null : await response.json().catch(() => null)
   if (!response.ok) {
-    throw new Error(result?.msg || result?.message || result?.error_description || result?.hint || 'درخواست با خطا مواجه شد.')
+    const error = new Error(result?.msg || result?.message || result?.error_description || result?.hint || 'درخواست با خطا مواجه شد.')
+    error.status = response.status
+    error.errorCode = result?.error_code || result?.code || result?.error || null
+    error.errorDetails = result?.details || null
+    throw error
   }
   return result
+}
+
+
+// فقط خطاهای قطعی مربوط به نامعتبر بودن Refresh Token باید نشست را حذف کنند.
+// خطاهای شبکه، محدودیت نرخ و خطاهای موقت سرور نباید کاربر را خارج کنند.
+function isInvalidRefreshTokenError(error) {
+  const code = String(error?.errorCode || '').toLowerCase()
+  const message = String(error?.message || '')
+  const knownInvalidCodes = /invalid_grant|refresh_token_(not_found|already_used|expired|revoked)|session_not_found/
+  const knownInvalidMessages = /invalid refresh token|refresh token (was )?(not found|expired|revoked|already used)/i
+
+  return knownInvalidCodes.test(code) || ((error?.status === 400 || error?.status === 401) && knownInvalidMessages.test(message))
+}
+
+// اگر تب دیگری هم‌زمان توکن را تمدید کرده باشد، نشست جدید ذخیره‌شده را نگه می‌داریم.
+function resolveRefreshFailure(error, previousSession, readSession, clearSession) {
+  const latestSession = readSession()
+  if (!latestSession) return null
+
+  if (latestSession.refresh_token && latestSession.refresh_token !== previousSession?.refresh_token) {
+    return latestSession
+  }
+
+  if (isInvalidRefreshTokenError(error)) {
+    if (latestSession.refresh_token === previousSession?.refresh_token) clearSession()
+    return null
+  }
+
+  // خطای موقت: نشست را نگه می‌داریم تا در درخواست بعدی دوباره تمدید را امتحان کند.
+  return latestSession
 }
 
 async function refreshSession(session) {
@@ -77,11 +111,19 @@ async function getValidSession() {
   const needsRefresh = !session.access_token || !expiresAt || expiresAt * 1000 < Date.now() + 60000
 
   if (needsRefresh) {
-    try {
-      session = await refreshSession(session)
-    } catch {
+    if (!session.refresh_token) {
       saveSession(null)
       return null
+    }
+
+    try {
+      session = await refreshSession(session)
+      if (!session) {
+        saveSession(null)
+        return null
+      }
+    } catch (error) {
+      return resolveRefreshFailure(error, session, getSession, () => saveSession(null))
     }
   }
   return session
@@ -148,11 +190,19 @@ async function getValidUserSession() {
   if (!session) return null
 
   if (session.expires_at && session.expires_at * 1000 < Date.now() + 30000) {
-    try {
-      session = await refreshUserSession(session)
-    } catch {
+    if (!session.refresh_token) {
       saveUserSession(null)
       return null
+    }
+
+    try {
+      session = await refreshUserSession(session)
+      if (!session) {
+        saveUserSession(null)
+        return null
+      }
+    } catch (error) {
+      return resolveRefreshFailure(error, session, getUserSession, () => saveUserSession(null))
     }
   }
   return session

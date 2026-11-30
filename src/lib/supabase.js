@@ -593,7 +593,7 @@ export const supabase = {
       await request('/rest/v1/playlist_videos', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(rows) }, token)
     }
   },
-  async uploadVideoCover(file) {
+  async uploadVideoCover(file, imageOptions = {}) {
     const session = await getValidSession()
     if (!session?.access_token) throw new Error('برای آپلود کاور باید دوباره وارد حساب مدیر شوید.')
 
@@ -601,7 +601,7 @@ export const supabase = {
     if (file.size > 5 * 1024 * 1024) throw new Error('حجم تصویر بیشتر از ۵ مگابایت است.')
 
     // قبل از آپلود کوچک و به WebP تبدیل می‌شود تا صفحه‌ها سریع‌تر باز شوند
-    const { blob, type } = await compressImage(file)
+    const { blob, type } = await compressImage(file, imageOptions)
     const extension = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' })[type]
 
     const path = `covers/${crypto.randomUUID()}.${extension}`

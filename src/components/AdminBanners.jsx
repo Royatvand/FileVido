@@ -58,19 +58,35 @@ function AdminBanners({ videos, onNotice }) {
     }))
   }
 
-  function handleFileChange(event) {
+  async function handleFileChange(event) {
     const file = event.target.files?.[0]
     if (!file) return
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       onNotice({ type: 'error', text: 'فقط تصاویر JPG، PNG یا WEBP قابل آپلود هستند.' })
+      event.target.value = ''
       return
     }
     if (file.size > 5 * 1024 * 1024) {
       onNotice({ type: 'error', text: 'حجم تصویر باید حداکثر ۵ مگابایت باشد.' })
+      event.target.value = ''
       return
     }
-    setSelectedFile(file)
-    onNotice({ type: '', text: '' })
+
+    try {
+      const image = await createImageBitmap(file)
+      const validDimensions = image.width === 2048 && image.height === 768
+      image.close()
+      if (!validDimensions) {
+        onNotice({ type: 'error', text: 'ابعاد بنر باید دقیقاً ۲۰۴۸×۷۶۸ پیکسل باشد.' })
+        event.target.value = ''
+        return
+      }
+      setSelectedFile(file)
+      onNotice({ type: '', text: '' })
+    } catch {
+      onNotice({ type: 'error', text: 'خواندن تصویر انتخاب‌شده ممکن نیست.' })
+      event.target.value = ''
+    }
   }
 
   function closeForm() {
@@ -98,7 +114,7 @@ function AdminBanners({ videos, onNotice }) {
       let imageUrl = form.image_url
       if (selectedFile) {
         onNotice({ type: '', text: 'در حال آپلود تصویر بنر...' })
-        imageUrl = await supabase.uploadVideoCover(selectedFile)
+        imageUrl = await supabase.uploadVideoCover(selectedFile, { maxWidth: 2048 })
       }
       if (!imageUrl) throw new Error('برای بنر یک تصویر انتخاب کنید یا ویدیویی را برای استفاده از کاورش انتخاب کنید.')
 
@@ -180,7 +196,7 @@ function AdminBanners({ videos, onNotice }) {
               <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFileChange} />
               <span>＋ انتخاب تصویر از دستگاه</span>
             </label>
-            <small>پیشنهادی: ۱۶۰۰×۶۰۰ پیکسل (نسبت ۸ به ۳) — JPG، PNG یا WEBP، حداکثر ۵ مگابایت</small>
+            <small>ابعاد الزامی: ۲۰۴۸×۷۶۸ پیکسل (نسبت ۸ به ۳) — JPG، PNG یا WEBP، حداکثر ۵ مگابایت</small>
             {previewUrl && <img className="admin-cover-preview" src={previewUrl} alt="پیش‌نمایش بنر" />}
           </div>
           <label>ترتیب نمایش<input name="sort_order" type="number" value={form.sort_order} onChange={updateField} placeholder="خالی = انتهای لیست" /></label>

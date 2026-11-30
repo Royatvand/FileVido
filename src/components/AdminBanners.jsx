@@ -114,7 +114,7 @@ function AdminBanners({ videos, onNotice }) {
       let imageUrl = form.image_url
       if (selectedFile) {
         onNotice({ type: '', text: 'در حال آپلود تصویر بنر...' })
-        imageUrl = await supabase.uploadVideoCover(selectedFile)
+        imageUrl = await supabase.uploadVideoCover(selectedFile, { maxWidth: 2048 })
       }
       if (!imageUrl) throw new Error('برای بنر یک تصویر انتخاب کنید یا ویدیویی را برای استفاده از کاورش انتخاب کنید.')
 

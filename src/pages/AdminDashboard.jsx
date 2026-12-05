@@ -8,6 +8,7 @@ import AdminAppVersions from '../components/AdminAppVersions'
 import AdminSupportTickets from '../components/AdminSupportTickets'
 import AdminAnalytics from '../components/AdminAnalytics'
 import { extractAparatId } from '../lib/aparat'
+import { Link, useNavigate } from 'react-router-dom'
 import { LuVideo, LuCirclePlus, LuFolderTree, LuListVideo, LuImage, LuChartCandlestick, LuSmartphone, LuExternalLink, LuLogOut, LuFilm, LuCircleCheck, LuPencilLine, LuLayers, LuLifeBuoy, LuChartNoAxesCombined, LuMic } from 'react-icons/lu'
 
 const emptyForm = {
@@ -50,6 +51,7 @@ function slugify(value) {
 }
 
 function AdminDashboard() {
+  const navigate = useNavigate()
   const [videos, setVideos] = useState([])
   const [categories, setCategories] = useState([])
   const [playlists, setPlaylists] = useState([])
@@ -233,7 +235,7 @@ function AdminDashboard() {
 
   async function handleLogout() {
     await supabase.signOut()
-    window.location.href = '/admin/login'
+    navigate('/admin/login', { replace: true })
   }
 
   function selectTab(id) {
@@ -257,7 +259,7 @@ function AdminDashboard() {
   return (
     <main className="admin-page" dir="rtl">
       <aside className="admin-sidebar">
-        <a className="admin-sidebar-brand" href="/"><img className="admin-brand-mark" src="/chartmasters-icon.webp" alt="" /><span>Chart<span>Masters</span><small>مدیریت محتوا</small></span></a>
+        <Link className="admin-sidebar-brand" to="/"><img className="admin-brand-mark" src="/chartmasters-icon.webp" alt="" /><span>Chart<span>Masters</span><small>مدیریت محتوا</small></span></Link>
         <nav className="admin-nav" aria-label="بخش‌های مدیریت">
         {ADMIN_NAV.map((group) => (
           <div className="admin-nav-group" key={group.label}>

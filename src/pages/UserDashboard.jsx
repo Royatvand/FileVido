@@ -1,4 +1,5 @@
 import { LuBookOpen, LuHeart, LuPlay, LuCircleCheck, LuArrowLeft } from 'react-icons/lu'
+import { Link } from 'react-router-dom'
 import UserDashboardSidebar from '../components/UserDashboardSidebar'
 import useUserDashboard from '../hooks/useUserDashboard'
 
@@ -29,14 +30,14 @@ function UserDashboard() {
     const video = item.videos
     if (!video) return null
     return (
-      <a className="user-dashboard-video-item" href={'/video/' + video.slug} key={item.id}>
+      <Link className="user-dashboard-video-item" to={'/video/' + video.slug} key={item.id}>
         <img src={video.cover_url || '/covers/cover-1.svg'} alt="" loading="lazy" />
         <span className="user-dashboard-video-copy">
           <strong>{video.title}</strong>
           <small>{isFavorite ? 'ذخیره‌شده در علاقه‌مندی‌ها' : formatDate(item.last_watched_at || item.created_at)}</small>
         </span>
         <span className="user-dashboard-item-arrow"><LuArrowLeft /></span>
-      </a>
+      </Link>
     )
   }
 
@@ -59,7 +60,7 @@ function UserDashboard() {
               <span className="user-dashboard-welcome-tag"><i /> فضای اختصاصی تو</span>
               <h2>خوش برگشتی، {displayName.split(' ')[0]}! 👋</h2>
               <p>آماده‌ای یادگیریت رو از همون‌جایی که متوقف کردی ادامه بدی؟</p>
-              <a href="/videos" className="user-dashboard-primary-link">شروع یادگیری <span>←</span></a>
+              <Link to="/videos" className="user-dashboard-primary-link">شروع یادگیری <span>←</span></Link>
             </div>
             <div className="user-dashboard-welcome-art" aria-hidden="true">
               <div className="user-dashboard-art-orbit" />
@@ -81,26 +82,26 @@ function UserDashboard() {
 
           <div className="user-dashboard-content-grid">
             <section className="user-dashboard-panel user-dashboard-continue" id="history">
-              <div className="user-dashboard-panel-heading"><div><h3>ادامه یادگیری</h3></div><a href="/dashboard/history">تاریخچه کامل <span>←</span></a></div>
+              <div className="user-dashboard-panel-heading"><div><h3>ادامه یادگیری</h3></div><Link to="/dashboard/history">تاریخچه کامل <span>←</span></Link></div>
               {latestVideo ? (
                 <div className="user-dashboard-latest">
-                  <a href={'/video/' + latestVideo.videos.slug} className="user-dashboard-latest-cover"><img src={latestVideo.videos.cover_url || '/covers/cover-1.svg'} alt="" /><span>▶</span></a>
+                  <Link to={'/video/' + latestVideo.videos.slug} className="user-dashboard-latest-cover"><img src={latestVideo.videos.cover_url || '/covers/cover-1.svg'} alt="" /><span>▶</span></Link>
                   <div className="user-dashboard-latest-copy">
                     <small>{latestVideo.is_completed ? 'آخرین ویدیوی تکمیل‌شده' : 'آخرین ویدیوی بازدیدشده'}</small>
                     <strong>{latestVideo.videos.title}</strong>
                     <span>آخرین بازدید: {formatDate(latestVideo.last_watched_at)}</span>
-                    <a href={'/video/' + latestVideo.videos.slug}>{latestVideo.is_completed ? 'مشاهده دوباره' : 'ادامه آموزش'} ←</a>
+                    <Link to={'/video/' + latestVideo.videos.slug}>{latestVideo.is_completed ? 'مشاهده دوباره' : 'ادامه آموزش'} ←</Link>
                   </div>
                 </div>
               ) : (
-                <div className="user-dashboard-empty-state"><span className="user-dashboard-empty-icon icon-tone-mint"><LuPlay /></span><strong>هنوز آموزشی رو شروع نکردی</strong><p>با بازکردن یک ویدیو، سابقه بازدیدت از اینجا ثبت می‌شه.</p><a href="/videos">رفتن به کتابخانه آموزش‌ها</a></div>
+                <div className="user-dashboard-empty-state"><span className="user-dashboard-empty-icon icon-tone-mint"><LuPlay /></span><strong>هنوز آموزشی رو شروع نکردی</strong><p>با بازکردن یک ویدیو، سابقه بازدیدت از اینجا ثبت می‌شه.</p><Link to="/videos">رفتن به کتابخانه آموزش‌ها</Link></div>
               )}
               {progress.filter((item) => item !== latestVideo).length > 0 && <div className="user-dashboard-list">{progress.filter((item) => item !== latestVideo).slice(0, 4).map((item) => renderVideoItem(item))}</div>}
             </section>
 
             <section className="user-dashboard-panel" id="courses">
-              <div className="user-dashboard-panel-heading"><div><h3>دوره‌های من</h3></div><a href="/dashboard/courses">همه دوره‌ها <span>←</span></a></div>
-              {courses.length ? <div className="user-dashboard-list">{courses.map((course) => <a className="user-dashboard-video-item" href={course.nextLesson ? '/video/' + course.nextLesson.slug : '/videos'} key={course.id}><img src={course.cover_url || '/covers/cover-1.svg'} alt="" /><span className="user-dashboard-video-copy"><strong>{course.title}</strong><small>{course.completedLessons} از {course.totalLessons} جلسه تکمیل‌شده · {courseActionLabel(course)}</small></span><span className="user-dashboard-item-arrow"><LuArrowLeft /></span></a>)}</div> : <div className="user-dashboard-compact-empty">با بازدید از یکی از ویدیوهای یک دوره، آن دوره به این بخش اضافه می‌شه.</div>}
+              <div className="user-dashboard-panel-heading"><div><h3>دوره‌های من</h3></div><Link to="/dashboard/courses">همه دوره‌ها <span>←</span></Link></div>
+              {courses.length ? <div className="user-dashboard-list">{courses.map((course) => <Link className="user-dashboard-video-item" to={course.nextLesson ? '/video/' + course.nextLesson.slug : '/videos'} key={course.id}><img src={course.cover_url || '/covers/cover-1.svg'} alt="" /><span className="user-dashboard-video-copy"><strong>{course.title}</strong><small>{course.completedLessons} از {course.totalLessons} جلسه تکمیل‌شده · {courseActionLabel(course)}</small></span><span className="user-dashboard-item-arrow"><LuArrowLeft /></span></Link>)}</div> : <div className="user-dashboard-compact-empty">با بازدید از یکی از ویدیوهای یک دوره، آن دوره به این بخش اضافه می‌شه.</div>}
             </section>
 
           </div>

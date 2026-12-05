@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { getVideoById, getAparatEmbedUrl, getPlaylistForVideo, videos } from '../data/videos'
 import { supabase, userAuth, userLearning } from '../lib/supabase'
 import NotFound from './NotFound'
@@ -12,6 +13,8 @@ import { formatFileSize } from '../lib/indicators'
 import './VideoPage.css'
 
 function VideoPage({ videoId }) {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
   const demoVideo = getVideoById(videoId)
   const [databaseVideo, setDatabaseVideo] = useState(null)
   const [databasePlaylists, setDatabasePlaylists] = useState([])
@@ -23,6 +26,12 @@ function VideoPage({ videoId }) {
   const [shareOpen, setShareOpen] = useState(false)
 
   useEffect(() => {
+    setDatabaseVideo(null)
+    setDatabasePlaylists([])
+    setLoading(!demoVideo)
+    setIsFavorite(false)
+    setIsCompleted(false)
+    setActionError('')
     let active = true
     async function loadVideo() {
       try {
@@ -102,7 +111,7 @@ function VideoPage({ videoId }) {
   async function handleFavorite() {
     const session = await userAuth.getValidSession()
     if (!session?.user) {
-      window.location.assign('/login?next=' + encodeURIComponent(window.location.pathname))
+      navigate('/login?next=' + encodeURIComponent(pathname))
       return
     }
     setActionLoading(true)
@@ -121,7 +130,7 @@ function VideoPage({ videoId }) {
   async function handleCompletion() {
     const session = await userAuth.getValidSession()
     if (!session?.user) {
-      window.location.assign('/login?next=' + encodeURIComponent(window.location.pathname))
+      navigate('/login?next=' + encodeURIComponent(pathname))
       return
     }
     setActionLoading(true)
@@ -165,7 +174,7 @@ function VideoPage({ videoId }) {
 
   return (
     <main className="page-content video-page">
-      <a className="back-link" href="/#videos">→ بازگشت به ویدیوها</a>
+      <Link className="back-link" to="/#videos">→ بازگشت به ویدیوها</Link>
       <div className={'watch-layout ' + (playlist ? 'has-playlist' : '')}>
         <div className="watch-main">
           {playlist && <SubtitleTip />}
@@ -201,8 +210,8 @@ function VideoPage({ videoId }) {
             {video.tags.length > 0 && <div className="video-tags" aria-label="برچسب‌های ویدیو">{video.tags.map((tag) => <span key={tag}>#{tag}</span>)}</div>}
           </section>
           {playlist && <nav className="lesson-navigation" aria-label="ناوبری جلسات پلی‌لیست">
-            {previousVideo ? <a className="lesson-nav-card" href={'/video/' + previousVideo.id}><span>← جلسه قبلی</span><strong>{previousVideo.playlistLabel || previousVideo.title}</strong></a> : <div className="lesson-nav-placeholder" />}
-            {nextVideo ? <a className="lesson-nav-card next-lesson" href={'/video/' + nextVideo.id}><span>جلسه بعدی →</span><strong>{nextVideo.playlistLabel || nextVideo.title}</strong></a> : <div className="lesson-nav-placeholder" />}
+            {previousVideo ? <Link className="lesson-nav-card" to={'/video/' + previousVideo.id}><span>← جلسه قبلی</span><strong>{previousVideo.playlistLabel || previousVideo.title}</strong></Link> : <div className="lesson-nav-placeholder" />}
+            {nextVideo ? <Link className="lesson-nav-card next-lesson" to={'/video/' + nextVideo.id}><span>جلسه بعدی →</span><strong>{nextVideo.playlistLabel || nextVideo.title}</strong></Link> : <div className="lesson-nav-placeholder" />}
           </nav>}
         </div>
         {playlist && <aside className="playlist-panel">
@@ -213,7 +222,7 @@ function VideoPage({ videoId }) {
           </div>
           <div className="playlist-lessons">{playlistVideos.map((item, index) => {
             const isActive = item.id === video.id
-            return <a key={item.id} href={'/video/' + item.id} className={'playlist-lesson ' + (isActive ? 'active' : '')} aria-current={isActive ? 'page' : undefined}><span className="playlist-lesson-number">{isActive ? '▶' : String(index + 1).padStart(2, '0')}</span><span className="playlist-lesson-copy"><strong>{item.playlistLabel || item.title}</strong><small>{item.duration || 'ویدیوی آموزشی'}</small></span>{isActive && <span className="playlist-now">در حال پخش</span>}</a>
+            return <Link key={item.id} to={'/video/' + item.id} className={'playlist-lesson ' + (isActive ? 'active' : '')} aria-current={isActive ? 'page' : undefined}><span className="playlist-lesson-number">{isActive ? '▶' : String(index + 1).padStart(2, '0')}</span><span className="playlist-lesson-copy"><strong>{item.playlistLabel || item.title}</strong><small>{item.duration || 'ویدیوی آموزشی'}</small></span>{isActive && <span className="playlist-now">در حال پخش</span>}</Link>
           })}</div>
           {playlist.files?.length > 0 && (
             <div className="playlist-files">
@@ -230,7 +239,7 @@ function VideoPage({ videoId }) {
         </aside>}
       </div>
       <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} title={video.title} path={`/video/${encodeURIComponent(video.id)}`} />
-      {related.length > 0 && <section className="related-videos"><div className="related-heading"><span className="section-kicker">ادامه یادگیری</span><h2>ویدیوهای مرتبط</h2></div><div className="related-list">{related.map((item) => <a key={item.id} className="related-item" href={'/video/' + item.id}><img src={item.cover} alt="" loading="lazy" /><span>{item.title}</span>{item.category && <small>{item.category}</small>}</a>)}</div></section>}
+      {related.length > 0 && <section className="related-videos"><div className="related-heading"><span className="section-kicker">ادامه یادگیری</span><h2>ویدیوهای مرتبط</h2></div><div className="related-list">{related.map((item) => <Link key={item.id} className="related-item" to={'/video/' + item.id}><img src={item.cover} alt="" loading="lazy" /><span>{item.title}</span>{item.category && <small>{item.category}</small>}</Link>)}</div></section>}
     </main>
   )
 }

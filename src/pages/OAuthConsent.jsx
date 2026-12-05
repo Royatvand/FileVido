@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import { userAuth } from '../lib/supabase'
 import ThemeToggle from '../components/ThemeToggle'
+import { Link, useNavigate } from 'react-router-dom'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -20,6 +21,7 @@ const SCOPE_LABELS = {
 }
 
 export default function OAuthConsent() {
+  const navigate = useNavigate()
   const authorizationId = useMemo(
     () => new URLSearchParams(window.location.search).get('authorization_id') || '',
     [],
@@ -48,7 +50,7 @@ export default function OAuthConsent() {
         const session = await userAuth.getValidSession()
         if (!session?.access_token || !session?.refresh_token) {
           const next = encodeURIComponent(`/oauth/consent?authorization_id=${authorizationId}`)
-          window.location.replace(`/login?next=${next}`)
+          navigate(`/login?next=${next}`, { replace: true })
           return
         }
 
@@ -75,7 +77,7 @@ export default function OAuthConsent() {
 
     load()
     return () => { active = false }
-  }, [authorizationId])
+  }, [authorizationId, navigate])
 
   async function handleDecision(approve) {
     if (!supabase || !authorizationId || decision) return
@@ -100,10 +102,10 @@ export default function OAuthConsent() {
     <main className="login-page" dir="rtl">
       <ThemeToggle />
       <section className="login-card" aria-labelledby="oauth-title">
-        <a className="login-brand" href="/" aria-label="ChartMasters صفحه اصلی">
+        <Link className="login-brand" to="/" aria-label="ChartMasters صفحه اصلی">
           <img src="/chartmasters-icon.webp" alt="" />
           <span>Chart<span>Masters</span></span>
-        </a>
+        </Link>
         <div className="oauth-consent-icon" aria-hidden="true">✦</div>
         <h1 id="oauth-title">اتصال به چارت مسترز</h1>
         <p className="login-lead">پیش از اتصال دستیار هوش مصنوعی، دسترسی درخواستی را بررسی و تأیید کن.</p>

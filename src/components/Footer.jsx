@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { FaHome, FaVideo, FaLayerGroup, FaInfoCircle } from 'react-icons/fa'
 import { socialLinks } from '../config/social'
 import AnimatedText from './animated/AnimatedText'
@@ -52,10 +53,10 @@ function Footer() {
 
       <div className="footer-top">
         <div className="footer-brand">
-          <a className="brand" href="/" aria-label="چارت مسترز - ChartMasters home">
+          <Link className="brand" to="/" aria-label="چارت مسترز - ChartMasters home">
             <img className="brand-icon" src="/chartmasters-icon.webp" alt="" aria-hidden="true" />
             <span className="brand-name"><AnimatedText text="Chart" by="char" /><span className="brand-accent"><AnimatedText text="Masters" by="char" offset={5} /></span></span>
-          </a>
+          </Link>
           <p>چارت مسترز بستری برای یادگیری بازارهای مالی است که با ارائه ویدیوهای آموزشی باکیفیت و محتوای فارسی، مسیر یادگیری تحلیل و معامله‌گری را برای علاقه‌مندان ساده‌تر می‌کند.</p>
 
           <div className="footer-socials" aria-label="شبکه‌های اجتماعی چارت مسترز">
@@ -73,10 +74,10 @@ function Footer() {
 
         <div className="footer-links">
           <span className="footer-heading">دسترسی سریع</span>
-          <a href="/"><FaHome aria-hidden="true" />صفحه اصلی</a>
-          <a href="/videos"><FaVideo aria-hidden="true" />ویدیوهای آموزشی</a>
-          <a href="/#categories"><FaLayerGroup aria-hidden="true" />دسته‌بندی‌ها</a>
-          <a href="/about"><FaInfoCircle aria-hidden="true" />درباره ما</a>
+          <Link to="/"><FaHome aria-hidden="true" />صفحه اصلی</Link>
+          <Link to="/videos"><FaVideo aria-hidden="true" />ویدیوهای آموزشی</Link>
+          <Link to="/#categories"><FaLayerGroup aria-hidden="true" />دسته‌بندی‌ها</Link>
+          <Link to="/about"><FaInfoCircle aria-hidden="true" />درباره ما</Link>
         </div>
 
         <div className="footer-note footer-support">

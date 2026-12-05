@@ -29,13 +29,15 @@ import {
   onAppResume,
 } from './lib/appUpdate'
 import { useEffect, useState } from 'react'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { setPageSeo } from './lib/seo'
 import { trackPageView } from './lib/analytics'
 import { initNativeAuthListener } from './lib/nativeAuth'
 import './admin.css'
 
 function App() {
-  const path = window.location.pathname.replace(/\/+$/, '') || '/'
+  const { pathname } = useLocation()
+  const path = pathname.replace(/\/+$/, '') || '/'
   const isHome = path === '/'
   const isAbout = path === '/about'
   const isVideos = path === '/videos'
@@ -171,8 +173,7 @@ function App() {
     const session = supabase.getSession()
     const isAdminUser = session?.user?.app_metadata?.role === 'admin'
     if (!isAdminUser) {
-      window.location.replace('/admin/login')
-      return null
+      return <Navigate to="/admin/login" replace />
     }
     return <><AdminDashboard />{updateOverlay}</>
   }
@@ -194,7 +195,7 @@ function App() {
               </p>
               <div className="hero-actions">
                 <a className="primary-button" href="#videos">مشاهده ویدیوها <span>←</span></a>
-                <a className="secondary-button" href="/about">درباره چارت مسترز</a>
+                <Link className="secondary-button" to="/about">درباره چارت مسترز</Link>
               </div>
               <div className="hero-meta">
                 <span><i /> محتوای تخصصی</span>
@@ -226,8 +227,8 @@ function App() {
       ) : isIndicators ? (
         <main className="main-content"><Indicators /></main>
       ) : indicatorSlug ? (
-        <IndicatorPage slug={indicatorSlug} />
-      ) : isAbout ? <About /> : videoId ? <VideoPage videoId={videoId} /> : <NotFound />}
+        <IndicatorPage key={indicatorSlug} slug={indicatorSlug} />
+      ) : isAbout ? <About /> : videoId ? <VideoPage key={videoId} videoId={videoId} /> : <NotFound />}
       {!isChart && <Footer />}
       {updateOverlay}
     </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import IndicatorSlider from './IndicatorSlider'
 
@@ -22,7 +23,7 @@ function HomeIndicators() {
       kicker="دانلود رایگان"
       title="تازه‌ترین اندیکاتورها"
       label="تازه‌ترین اندیکاتورها"
-      action={<a className="secondary-button indicator-slider-all" href="/indicators">همهٔ اندیکاتورها</a>}
+      action={<Link className="secondary-button indicator-slider-all" to="/indicators">همهٔ اندیکاتورها</Link>}
     />
   )
 }

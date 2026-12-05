@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { LuLayoutDashboard, LuBookOpen, LuHeart, LuHistory, LuTrendingUp, LuSettings, LuLogOut, LuLifeBuoy } from 'react-icons/lu'
 
 const DASHBOARD_NAVIGATION = [
@@ -21,18 +22,18 @@ function UserDashboardSidebar({ active, onSignOut }) {
         <span aria-hidden="true">☰</span> منوی داشبورد
       </button>
       <aside id="user-dashboard-sidebar" className={'user-dashboard-sidebar ' + (open ? 'is-open' : '')}>
-        <a className="user-dashboard-side-brand" href="/dashboard">
+        <Link className="user-dashboard-side-brand" to="/dashboard">
           <span className="user-dashboard-brand-mark">CM</span>
           <div><strong>CHARTMASTERS</strong><small>فضای یادگیری تو</small></div>
-        </a>
+        </Link>
         <span className="user-dashboard-side-label">حساب کاربری</span>
         <nav className="user-dashboard-nav" aria-label="منوی داشبورد">
           {DASHBOARD_NAVIGATION.map((item) => (
-            <a key={item.id} href={item.href} className={'user-dashboard-nav-link ' + (item.id === active ? 'active' : '')} aria-current={item.id === active ? 'page' : undefined} onClick={() => setOpen(false)}>
+            <Link key={item.id} to={item.href} className={'user-dashboard-nav-link ' + (item.id === active ? 'active' : '')} aria-current={item.id === active ? 'page' : undefined} onClick={() => setOpen(false)}>
               <span className={'user-dashboard-nav-icon icon-tone-' + item.color} aria-hidden="true"><item.icon /></span>
               {item.label}
               {item.id === active && <span className="user-dashboard-nav-indicator" />}
-            </a>
+            </Link>
           ))}
         </nav>
         <div className="user-dashboard-sidebar-bottom">

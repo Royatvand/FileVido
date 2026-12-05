@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { LuLifeBuoy, LuPlus, LuSend, LuMessageCircle, LuExternalLink } from 'react-icons/lu'
 import { userAuth, userSupport } from '../lib/supabase'
 import UserDashboardSidebar from '../components/UserDashboardSidebar'
+import { useNavigate } from 'react-router-dom'
 
 const CATEGORIES = [
   { value: 'general', label: 'سؤال عمومی' },
@@ -23,6 +24,7 @@ function formatDate(value) {
 }
 
 function UserSupportTickets() {
+  const navigate = useNavigate()
   const [user, setUser] = useState(null)
   const [tickets, setTickets] = useState([])
   const [selectedId, setSelectedId] = useState('')
@@ -60,7 +62,7 @@ function UserSupportTickets() {
       try {
         const session = await userAuth.getValidSession()
         if (!session?.user) {
-          window.location.replace('/login?next=' + encodeURIComponent('/dashboard/support'))
+          navigate('/login?next=' + encodeURIComponent('/dashboard/support'), { replace: true })
           return
         }
         const currentUser = await userAuth.fetchCurrentUser().catch(() => session.user)
@@ -75,7 +77,7 @@ function UserSupportTickets() {
     }
     load()
     return () => { active = false }
-  }, [loadTickets])
+  }, [loadTickets, navigate])
 
   useEffect(() => {
     const refreshTimer = window.setInterval(async () => {
@@ -154,7 +156,7 @@ function UserSupportTickets() {
 
   async function signOut() {
     await userAuth.signOut()
-    window.location.replace('/')
+    navigate('/', { replace: true })
   }
 
   const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'کاربر'

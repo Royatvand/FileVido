@@ -1,8 +1,9 @@
 import RichText from './RichText'
+import { Link } from 'react-router-dom'
 
 function VideoCard({ video }) {
   return (
-    <a className="video-card" href={`/video/${video.id}`} aria-label={`مشاهده ویدیو: ${video.title}`}>
+    <Link className="video-card" to={`/video/${video.id}`} aria-label={`مشاهده ویدیو: ${video.title}`}>
       <div className="video-thumb">
         <img src={video.cover} alt="" loading="lazy" />
         <span className="video-play" aria-hidden="true">▶</span>
@@ -14,7 +15,7 @@ function VideoCard({ video }) {
         <p><RichText text={video.description} /></p>
         <span className="video-link liquid-glass-action">تماشای ویدیو <span className="liquid-glass-action-arrow" aria-hidden="true">←</span></span>
       </div>
-    </a>
+    </Link>
   )
 }
 

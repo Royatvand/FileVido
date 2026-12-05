@@ -1,5 +1,4 @@
 // This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
-// © Value Area Reversion Signals
 //@version=6
 indicator("Value Area Reversion Signals", "VARS", overlay = false, format = format.volume, max_boxes_count = 500, max_lines_count = 50, max_bars_back = 5000)
 

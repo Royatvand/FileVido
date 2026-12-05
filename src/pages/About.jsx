@@ -1,4 +1,5 @@
 import AnimatedText from '../components/animated/AnimatedText'
+import { Link } from 'react-router-dom'
 import Counter from '../components/animated/Counter'
 
 const padTwo = (value) => String(Math.round(value)).padStart(2, '0')
@@ -65,7 +66,7 @@ function About() {
           <h2><AnimatedText text="آماده‌ای یادگیری رو شروع کنی؟" /></h2>
           <p>به کتابخانه آموزشی چارت مسترز سر بزن و مسیرت رو آغاز کن.</p>
         </div>
-        <a className="primary-button" href="/#videos">مشاهده ویدیوها <span>←</span></a>
+        <Link className="primary-button" to="/#videos">مشاهده ویدیوها <span>←</span></Link>
       </section>
 
       <p className="about-disclaimer">

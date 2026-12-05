@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import NotFound from './NotFound'
 import { supabase } from '../lib/supabase'
 import { INDICATOR_PLATFORMS, formatFileSize, indicatorDownloadUrl, indicatorImageUrl } from '../lib/indicators'
@@ -158,6 +159,9 @@ function IndicatorPage({ slug }) {
   const [shareOpen, setShareOpen] = useState(false)
 
   useEffect(() => {
+    setState('loading')
+    setIndicator(null)
+    setGalleryImages([])
     let active = true
     supabase.select('indicators', `&slug=eq.${encodeURIComponent(slug)}&status=eq.published&limit=1`)
       .then(async (rows) => {
@@ -188,7 +192,7 @@ function IndicatorPage({ slug }) {
   if (state === 'missing') return <NotFound />
   if (state === 'loading') return <main className="main-content"><div className="user-dashboard-loading" role="status" aria-label="در حال بارگذاری اندیکاتور"><span className="user-dashboard-spinner" aria-hidden="true" /></div></main>
   if (state === 'error') {
-    return <main className="main-content"><section className="indicators-page"><div className="indicators-empty">بارگذاری انجام نشد. اتصال اینترنت را بررسی کن و دوباره تلاش کن.</div><a className="secondary-button" href="/indicators">بازگشت به اندیکاتورها</a></section></main>
+    return <main className="main-content"><section className="indicators-page"><div className="indicators-empty">بارگذاری انجام نشد. اتصال اینترنت را بررسی کن و دوباره تلاش کن.</div><Link className="secondary-button" to="/indicators">بازگشت به اندیکاتورها</Link></section></main>
   }
 
   const platform = INDICATOR_PLATFORMS[indicator.platform] || INDICATOR_PLATFORMS.other
@@ -197,7 +201,7 @@ function IndicatorPage({ slug }) {
   return (
     <main className="main-content">
     <article className="indicators-page indicator-detail">
-      <a className="indicator-back" href="/indicators"><span aria-hidden="true">→</span> همهٔ اندیکاتورها</a>
+      <Link className="indicator-back" to="/indicators"><span aria-hidden="true">→</span> همهٔ اندیکاتورها</Link>
       <header className="indicator-head">
         {indicator.cover_url && <img src={indicator.cover_url} alt="" />}
         <div>

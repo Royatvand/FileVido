@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { userAuth } from '../lib/supabase'
 import ThemeToggle from '../components/ThemeToggle'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 // Deterministic candle series for the backdrop (same on every render, no Math.random).
 const CANDLES = (() => {
@@ -37,6 +38,8 @@ function CandleBackdrop() {
 }
 
 function GoogleLogin() {
+  const location = useLocation()
+  const navigate = useNavigate()
   const [loading, setLoading] = useState(false)
   const [user, setUser] = useState(null)
   const [error, setError] = useState('')
@@ -44,12 +47,12 @@ function GoogleLogin() {
   useEffect(() => {
     let active = true
     async function handleCallback() {
-      const params = new URLSearchParams(window.location.search)
+      const params = new URLSearchParams(location.search)
       const code = params.get('code')
       userAuth.rememberNext(params.get('next'))
       const authError = params.get('error_description') || params.get('error')
       if (authError) {
-        window.history.replaceState({}, document.title, '/login')
+        navigate('/login', { replace: true })
         if (active) setError(authError)
         return
       }
@@ -57,13 +60,12 @@ function GoogleLogin() {
         setLoading(true)
         try {
           const session = await userAuth.completeOAuthSignIn(code)
-          window.history.replaceState({}, document.title, '/login')
           if (active && session?.user) {
             setUser(session.user)
-            window.location.replace(userAuth.consumeNext() || '/dashboard')
+            navigate(userAuth.consumeNext() || '/dashboard', { replace: true })
           }
         } catch (err) {
-          window.history.replaceState({}, document.title, '/login')
+          navigate('/login', { replace: true })
           if (active) setError(err.message || 'ورود با گوگل انجام نشد.')
         } finally {
           if (active) setLoading(false)
@@ -71,11 +73,11 @@ function GoogleLogin() {
         return
       }
       const session = await userAuth.getValidSession()
-      if (active && session?.user) window.location.replace(userAuth.consumeNext() || '/dashboard')
+      if (active && session?.user) navigate(userAuth.consumeNext() || '/dashboard', { replace: true })
     }
     handleCallback()
     return () => { active = false }
-  }, [])
+  }, [location.search, navigate])
 
   async function handleOAuthLogin(provider) {
     setError('')
@@ -92,16 +94,16 @@ function GoogleLogin() {
   return (
     <main className="login-page" dir="rtl">
       <CandleBackdrop />
-      <a className="login-back" href="/">بازگشت به سایت</a>
+      <Link className="login-back" to="/">بازگشت به سایت</Link>
       <ThemeToggle />
       <section className="login-card" aria-labelledby="login-title">
-        <a className="login-brand" href="/" aria-label="ChartMasters صفحه اصلی"><img src="/chartmasters-icon.webp" alt="" /><span>Chart<span>Masters</span></span></a>
+        <Link className="login-brand" to="/" aria-label="ChartMasters صفحه اصلی"><img src="/chartmasters-icon.webp" alt="" /><span>Chart<span>Masters</span></span></Link>
         <h1 id="login-title">{user ? 'وارد شدی' : 'وارد چارت‌مسترز شو'}</h1>
         <p className="login-lead">{user ? 'حساب‌ت وصل شد.' : 'پیشرفت دوره‌ها، علاقه‌مندی‌ها و تاریخچهٔ تماشا با حساب‌ت همراهت می‌ماند.'}</p>
         {loading && <div className="user-auth-status" role="status">در حال بررسی اطلاعات ورود...</div>}
         {error && <div className="user-auth-error" role="alert">{error}</div>}
         {user ? (
-          <div className="user-auth-success">{user.email && <strong>{user.email}</strong>}<a className="login-google" href="/">رفتن به صفحهٔ اصلی</a></div>
+          <div className="user-auth-success">{user.email && <strong>{user.email}</strong>}<Link className="login-google" to="/">رفتن به صفحهٔ اصلی</Link></div>
         ) : (
           <div className="login-providers">
             <button className="login-google" type="button" onClick={() => handleOAuthLogin('google')} disabled={loading}>

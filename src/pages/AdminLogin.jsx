@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { Link, useNavigate } from 'react-router-dom'
 
 function AdminLogin() {
+  const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -18,7 +20,7 @@ function AdminLogin() {
         await supabase.signOut()
         throw new Error('این حساب اجازه دسترسی به پنل مدیریت را ندارد.')
       }
-      window.location.href = '/admin'
+      navigate('/admin', { replace: true })
     } catch (err) {
       setError(err.message || 'ورود انجام نشد. اطلاعات را بررسی کنید.')
     } finally {
@@ -28,7 +30,7 @@ function AdminLogin() {
 
   return (
     <main className="admin-auth-page" dir="rtl">
-      <a className="admin-back-link" href="/">← بازگشت به سایت</a>
+      <Link className="admin-back-link" to="/">← بازگشت به سایت</Link>
       <form className="admin-auth-card" onSubmit={handleSubmit}>
         <img className="admin-brand-icon" src="/chartmasters-icon.webp" alt="" />
         <span className="admin-kicker">CHARTMASTERS CONTROL ROOM</span>

@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import { userAuth, userLearning } from '../lib/supabase'
 import { applyAccountFont } from '../lib/siteFont'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 // منطق مشترک احراز هویت، دریافت اطلاعات داشبورد و خروج از حساب
 export default function useUserDashboard() {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
   const [user, setUser] = useState(null)
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -18,7 +21,7 @@ export default function useUserDashboard() {
         if (!active) return
 
         if (!session?.user) {
-          window.location.replace('/login?next=' + encodeURIComponent(window.location.pathname))
+          navigate('/login?next=' + encodeURIComponent(pathname), { replace: true })
           return
         }
 
@@ -42,11 +45,11 @@ export default function useUserDashboard() {
 
     loadDashboard()
     return () => { active = false }
-  }, [])
+  }, [navigate, pathname])
 
   async function signOut() {
     await userAuth.signOut()
-    window.location.replace('/')
+    navigate('/', { replace: true })
   }
 
   return { user, setUser, data, setData, loading, error, setError, signOut }

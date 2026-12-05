@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { LuBookOpen, LuHeart, LuPlay, LuCircleCheck, LuArrowLeft, LuChartNoAxesCombined, LuClock3 } from 'react-icons/lu'
 import { userAuth, userLearning } from '../lib/supabase'
 import UserDashboardSidebar from '../components/UserDashboardSidebar'
@@ -93,14 +94,14 @@ function VideoRow({ item, favorite, onRemove }) {
   if (!video) return null
   return (
     <article className="user-dashboard-section-row">
-      <a className="user-dashboard-video-item" href={'/video/' + video.slug}>
+      <Link className="user-dashboard-video-item" to={'/video/' + video.slug}>
         <img src={video.cover_url || '/covers/cover-1.svg'} alt="" loading="lazy" />
         <span className="user-dashboard-video-copy">
           <strong>{video.title}</strong>
           <small>{favorite ? 'ذخیره‌شده در علاقه‌مندی‌ها' : 'آخرین بازدید: ' + formatDate(item.last_watched_at)}</small>
         </span>
         <span className="user-dashboard-item-arrow"><LuArrowLeft /></span>
-      </a>
+      </Link>
       {favorite && <button className="user-dashboard-remove-button" type="button" onClick={() => onRemove(item)} aria-label={'حذف ' + video.title + ' از علاقه‌مندی‌ها'}>حذف از ذخیره‌ها</button>}
     </article>
   )
@@ -185,14 +186,14 @@ function UserDashboardSection({ section }) {
           {section === 'favorites' && (
             <section className="user-dashboard-panel user-dashboard-full-panel">
               <div className="user-dashboard-panel-heading"><div><h3>{favorites.length} ویدیوی ذخیره‌شده</h3></div></div>
-              {favorites.length ? <div className="user-dashboard-section-list">{favorites.map((item) => <VideoRow key={item.id} item={item} favorite onRemove={removeFavorite} />)}</div> : <div className="user-dashboard-empty-state"><span className="user-dashboard-empty-icon icon-tone-rose"><LuHeart /></span><strong>هنوز ویدیویی ذخیره نکردی</strong><p>در صفحه هر ویدیو روی افزودن به علاقه‌مندی‌ها بزن تا بعداً راحت پیدایش کنی.</p><a href="/videos">گشت‌وگذار در آموزش‌ها</a></div>}
+              {favorites.length ? <div className="user-dashboard-section-list">{favorites.map((item) => <VideoRow key={item.id} item={item} favorite onRemove={removeFavorite} />)}</div> : <div className="user-dashboard-empty-state"><span className="user-dashboard-empty-icon icon-tone-rose"><LuHeart /></span><strong>هنوز ویدیویی ذخیره نکردی</strong><p>در صفحه هر ویدیو روی افزودن به علاقه‌مندی‌ها بزن تا بعداً راحت پیدایش کنی.</p><Link to="/videos">گشت‌وگذار در آموزش‌ها</Link></div>}
             </section>
           )}
 
           {section === 'history' && (
             <section className="user-dashboard-panel user-dashboard-full-panel">
               <div className="user-dashboard-panel-heading"><div><h3>{history.length} ویدیو در تاریخچه</h3></div></div>
-              {history.length ? <div className="user-dashboard-section-list">{history.map((item) => <VideoRow key={item.id} item={item} />)}</div> : <div className="user-dashboard-empty-state"><span className="user-dashboard-empty-icon icon-tone-amber"><LuClock3 /></span><strong>تاریخچه‌ات هنوز خالیه</strong><p>با بازکردن ویدیوهای آموزشی، تاریخچه تماشای تو اینجا ثبت می‌شه.</p><a href="/videos">مشاهده ویدیوها</a></div>}
+              {history.length ? <div className="user-dashboard-section-list">{history.map((item) => <VideoRow key={item.id} item={item} />)}</div> : <div className="user-dashboard-empty-state"><span className="user-dashboard-empty-icon icon-tone-amber"><LuClock3 /></span><strong>تاریخچه‌ات هنوز خالیه</strong><p>با بازکردن ویدیوهای آموزشی، تاریخچه تماشای تو اینجا ثبت می‌شه.</p><Link to="/videos">مشاهده ویدیوها</Link></div>}
             </section>
           )}
 
@@ -203,9 +204,9 @@ function UserDashboardSection({ section }) {
                 <article className="user-dashboard-course-card" key={course.id}>
                   <img src={course.cover_url || '/covers/cover-1.svg'} alt="" loading="lazy" />
                   <div className="user-dashboard-course-card-copy"><strong>{course.title}</strong><span>{course.completedLessons} از {course.totalLessons} جلسه تکمیل‌شده</span><div className="user-dashboard-progress-track"><span style={{ width: course.progressPercent + '%' }} /></div><small>{course.progressPercent}٪ پیشرفت</small></div>
-                  <a href={course.nextLesson ? '/video/' + course.nextLesson.slug : '/videos'} className="user-dashboard-course-open">{courseActionLabel(course)} ←</a>
+                  <Link to={course.nextLesson ? '/video/' + course.nextLesson.slug : '/videos'} className="user-dashboard-course-open">{courseActionLabel(course)} ←</Link>
                 </article>
-              ))}</div> : <div className="user-dashboard-empty-state"><span className="user-dashboard-empty-icon icon-tone-blue"><LuBookOpen /></span><strong>هنوز دوره‌ای شروع نکردی</strong><p>با تماشای اولین جلسه یک دوره، آن دوره به این بخش اضافه می‌شه.</p><a href="/videos">انتخاب یک دوره</a></div>}
+              ))}</div> : <div className="user-dashboard-empty-state"><span className="user-dashboard-empty-icon icon-tone-blue"><LuBookOpen /></span><strong>هنوز دوره‌ای شروع نکردی</strong><p>با تماشای اولین جلسه یک دوره، آن دوره به این بخش اضافه می‌شه.</p><Link to="/videos">انتخاب یک دوره</Link></div>}
             </section>
           )}
 

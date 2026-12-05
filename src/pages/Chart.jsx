@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import BitycleWidget from '../components/BitycleWidget'
 import './Chart.css'
 
@@ -7,9 +8,9 @@ function Chart() {
     <section className="chart-page">
       <h1 className="sr-only">نمودار زنده بیت‌کوین</h1>
       <BitycleWidget height="100%" />
-      <a className="chart-back" href="/" aria-label="بازگشت به صفحه اصلی چارت مسترز">
+      <Link className="chart-back" to="/" aria-label="بازگشت به صفحه اصلی چارت مسترز">
         <span aria-hidden="true">→</span> صفحه اصلی
-      </a>
+      </Link>
     </section>
   )
 }

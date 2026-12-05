@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { Link } from 'react-router-dom'
 import { demoBanners } from '../data/banners'
 import './BannerSlider.css'
 
@@ -100,18 +101,33 @@ function BannerSlider() {
               </>
             )
             return banner.link_url ? (
-              <a
-                key={banner.id}
-                className="banner-slide"
-                href={banner.link_url}
-                draggable="false"
-                {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                aria-hidden={hidden}
-                tabIndex={hidden ? -1 : 0}
-                aria-label={`${position + 1} از ${count}: ${banner.title}`}
-              >
-                {content}
-              </a>
+              external ? (
+                <a
+                  key={banner.id}
+                  className="banner-slide"
+                  href={banner.link_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  draggable="false"
+                  aria-hidden={hidden}
+                  tabIndex={hidden ? -1 : 0}
+                  aria-label={`${position + 1} از ${count}: ${banner.title}`}
+                >
+                  {content}
+                </a>
+              ) : (
+                <Link
+                  key={banner.id}
+                  className="banner-slide"
+                  to={banner.link_url}
+                  draggable="false"
+                  aria-hidden={hidden}
+                  tabIndex={hidden ? -1 : 0}
+                  aria-label={`${position + 1} از ${count}: ${banner.title}`}
+                >
+                  {content}
+                </Link>
+              )
             ) : (
               <div key={banner.id} className="banner-slide" aria-hidden={hidden}>{content}</div>
             )

@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import AnimatedText from './animated/AnimatedText'
 import { userAuth } from '../lib/supabase'
 import ThemeToggle from './ThemeToggle'
+import { Link, useLocation } from 'react-router-dom'
 
 function Header() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [signedIn, setSignedIn] = useState(false)
   const headerRef = useRef(null)
-  const path = window.location.pathname.replace(/\/+$/, '') || '/'
+  const path = useLocation().pathname.replace(/\/+$/, '') || '/'
   const isAbout = path === '/about'
   const isChart = path === '/chart'
   const isIndicators = path === '/indicators' || path.startsWith('/indicator/')
@@ -34,23 +35,23 @@ function Header() {
   return (
     <header className="site-header" ref={headerRef}>
       <div className="header-inner">
-        <a className="brand" href="/" aria-label="چارت مسترز - ChartMasters home">
+        <Link className="brand" to="/" aria-label="چارت مسترز - ChartMasters home">
           <img className="brand-icon" src="/chartmasters-icon.webp" alt="" aria-hidden="true" />
           <span className="brand-name"><AnimatedText text="Chart" by="char" /><span className="brand-accent"><AnimatedText text="Masters" by="char" offset={5} /></span></span>
-        </a>
+        </Link>
 
         <nav className={`main-nav ${menuOpen ? 'open' : ''}`} id="main-nav" aria-label="منوی اصلی">
-          <a className={`nav-link ${!isAbout && !isVideos && !isChart && !isIndicators ? 'active' : ''}`} href="/">خانه</a>
-          <a className={`nav-link ${isVideos ? 'active' : ''}`} href="/videos">ویدیوها</a>
-          <a className={`nav-link ${isChart ? 'active' : ''}`} href="/chart">نمودار</a>
-          <a className={`nav-link ${isIndicators ? 'active' : ''}`} href="/indicators">اندیکاتورها</a>
-          <a className="nav-link" href="/#categories">دسته‌بندی‌ها</a>
-          <a className={`nav-link ${isAbout ? 'active' : ''}`} href="/about">درباره ما</a>
+          <Link className={`nav-link ${!isAbout && !isVideos && !isChart && !isIndicators ? 'active' : ''}`} to="/">خانه</Link>
+          <Link className={`nav-link ${isVideos ? 'active' : ''}`} to="/videos">ویدیوها</Link>
+          <Link className={`nav-link ${isChart ? 'active' : ''}`} to="/chart">نمودار</Link>
+          <Link className={`nav-link ${isIndicators ? 'active' : ''}`} to="/indicators">اندیکاتورها</Link>
+          <Link className="nav-link" to="/#categories">دسته‌بندی‌ها</Link>
+          <Link className={`nav-link ${isAbout ? 'active' : ''}`} to="/about">درباره ما</Link>
         </nav>
 
         <div className="header-controls">
           <ThemeToggle />
-          <a className="header-login" href={signedIn ? '/dashboard' : '/login'}>{signedIn ? 'داشبورد من' : 'ورود'}</a>
+          <Link className="header-login" to={signedIn ? '/dashboard' : '/login'}>{signedIn ? 'داشبورد من' : 'ورود'}</Link>
         </div>
 
         <button type="button" className={`nav-toggle ${menuOpen ? 'open' : ''}`} aria-expanded={menuOpen} aria-controls="main-nav" aria-label={menuOpen ? 'بستن منو' : 'باز کردن منو'} onClick={() => setMenuOpen((value) => !value)}>

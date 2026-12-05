@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 function NotFound() {
   return (
     <main className="not-found-page">
@@ -8,7 +9,7 @@ function NotFound() {
         <span className="section-kicker">صفحه پیدا نشد</span>
         <h1>انگار از مسیر خارج شدی!</h1>
         <p>صفحه‌ای که دنبالش هستی وجود نداره یا آدرسش تغییر کرده.</p>
-        <a className="primary-button" href="/">بازگشت به صفحه اصلی <span>←</span></a>
+        <Link className="primary-button" to="/">بازگشت به صفحه اصلی <span>←</span></Link>
       </div>
     </main>
   )

@@ -1,4 +1,5 @@
 function parseDuration(value) {
+import { Link } from 'react-router-dom'
   if (!value || typeof value !== 'string') return null
 
   const parts = value.trim().split(':').map(Number)
@@ -38,7 +39,7 @@ function PlaylistCard({ playlist }) {
   const totalDuration = formatTotalDuration(playlist.videos)
 
   return (
-    <a className="video-card playlist-card" href={`/video/${playlist.firstVideoId}`} aria-label={`شروع دوره: ${playlist.title}`}>
+    <Link className="video-card playlist-card" to={`/video/${playlist.firstVideoId}`} aria-label={`شروع دوره: ${playlist.title}`}>
       <div className="video-thumb">
         <img src={playlist.cover} alt="" loading="lazy" />
         <span className={`playlist-status-badge ${playlist.isCompleted ? "completed" : "ongoing"}`}>
@@ -57,7 +58,7 @@ function PlaylistCard({ playlist }) {
         </div>
         <span className="video-link liquid-glass-action">شروع دوره <span className="liquid-glass-action-arrow" aria-hidden="true">←</span></span>
       </div>
-    </a>
+    </Link>
   )
 }
 

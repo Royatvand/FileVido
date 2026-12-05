@@ -1,11 +1,12 @@
 import { INDICATOR_PLATFORMS, formatFileSize } from '../lib/indicators'
+import { Link } from 'react-router-dom'
 import PlatformIcon from './PlatformIcon'
 
 // کارت یک اندیکاتور؛ هم در فهرست /indicators و هم در اسلایدر «مشابه» استفاده می‌شود
 function IndicatorCard({ item }) {
   const platform = INDICATOR_PLATFORMS[item.platform] || INDICATOR_PLATFORMS.other
   return (
-    <a className="indicator-card" href={`/indicator/${encodeURIComponent(item.slug)}`} aria-label={`مشاهده و دانلود: ${item.title}`}>
+    <Link className="indicator-card" to={`/indicator/${encodeURIComponent(item.slug)}`} aria-label={`مشاهده و دانلود: ${item.title}`}>
       <div className="indicator-thumb">
         {item.cover_url ? <img src={item.cover_url} alt="" loading="lazy" /> : <span className="indicator-thumb-fallback" aria-hidden="true">ƒ(x)</span>}
         <span className="indicator-platform"><PlatformIcon platform={item.platform} />{platform.label}</span>
@@ -23,7 +24,7 @@ function IndicatorCard({ item }) {
           <span className="liquid-glass-action-arrow" aria-hidden="true">←</span>
         </span>
       </div>
-    </a>
+    </Link>
   )
 }
 

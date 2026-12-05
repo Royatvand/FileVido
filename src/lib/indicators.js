@@ -27,7 +27,7 @@ export function formatFileSize(bytes = 0) {
   return `${(size / 1024 / 1024).toFixed(1)} MB`
 }
 
-// آدرس دانلود؛ پارامتر download باعث می‌شود Supabase فایل را با نام اصلی دانلود کند
+// آدرس دانلود؛ فایل‌های دارای مسیر ریشه‌ای از فایل‌های استاتیک سایت دریافت می‌شوند.
 export function indicatorImageUrl(filePath) {
   const base = import.meta.env.VITE_SUPABASE_URL
   if (!base || !filePath) return ''
@@ -35,9 +35,16 @@ export function indicatorImageUrl(filePath) {
 }
 
 export function indicatorDownloadUrl(indicator) {
+  const filePath = String(indicator?.file_path || '')
+  if (!filePath) return ''
+
+  // اگر فایل همراه نسخه سایت منتشر شده باشد، مستقیماً از همان دامنه دریافت می‌شود.
+  if (filePath.startsWith('/')) return filePath
+  if (/^https?:\/\//i.test(filePath)) return filePath
+
   const base = import.meta.env.VITE_SUPABASE_URL
-  if (!base || !indicator?.file_path) return ''
-  return `${base}/storage/v1/object/public/indicator-files/${indicator.file_path}?download=${encodeURIComponent(indicator.file_name || 'indicator')}`
+  if (!base) return ''
+  return `${base}/storage/v1/object/public/indicator-files/${filePath}?download=${encodeURIComponent(indicator.file_name || 'indicator')}`
 }
 
 // اندیکاتورهای مشابه: اول هم‌پلتفرم‌ها، بعد پردانلودتر، بعد جدیدتر؛ خودِ اندیکاتور حذف می‌شود

@@ -1,5 +1,6 @@
-function parseDuration(value) {
 import { Link } from 'react-router-dom'
+
+function parseDuration(value) {
   if (!value || typeof value !== 'string') return null
 
   const parts = value.trim().split(':').map(Number)

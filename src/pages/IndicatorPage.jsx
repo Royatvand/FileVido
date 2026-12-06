@@ -159,10 +159,13 @@ function IndicatorPage({ slug }) {
   const [shareOpen, setShareOpen] = useState(false)
 
   useEffect(() => {
-    setState('loading')
-    setIndicator(null)
-    setGalleryImages([])
     let active = true
+    Promise.resolve().then(() => {
+      if (!active) return
+      setState('loading')
+      setIndicator(null)
+      setGalleryImages([])
+    })
     supabase.select('indicators', `&slug=eq.${encodeURIComponent(slug)}&status=eq.published&limit=1`)
       .then(async (rows) => {
         if (!active) return

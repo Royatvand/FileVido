@@ -114,7 +114,7 @@ function UserDashboardSection({ section }) {
   const [name, setName] = useState('')
 
   useEffect(() => {
-    if (user) setName(user.user_metadata?.full_name || user.user_metadata?.name || '')
+    if (user) Promise.resolve().then(() => setName(user.user_metadata?.full_name || user.user_metadata?.name || ''))
   }, [user])
 
   async function removeFavorite(item) {

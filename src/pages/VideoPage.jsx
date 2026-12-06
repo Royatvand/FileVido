@@ -26,13 +26,16 @@ function VideoPage({ videoId }) {
   const [shareOpen, setShareOpen] = useState(false)
 
   useEffect(() => {
-    setDatabaseVideo(null)
-    setDatabasePlaylists([])
-    setLoading(!demoVideo)
-    setIsFavorite(false)
-    setIsCompleted(false)
-    setActionError('')
     let active = true
+    Promise.resolve().then(() => {
+      if (!active) return
+      setDatabaseVideo(null)
+      setDatabasePlaylists([])
+      setLoading(!demoVideo)
+      setIsFavorite(false)
+      setIsCompleted(false)
+      setActionError('')
+    })
     async function loadVideo() {
       try {
         const rows = await supabase.select('videos', '&slug=eq.' + encodeURIComponent(videoId) + '&status=eq.published&limit=1')

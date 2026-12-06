@@ -85,7 +85,7 @@ function AdminDashboard() {
     }
   }, [])
 
-  useEffect(() => { loadData() }, [loadData])
+  useEffect(() => { Promise.resolve().then(loadData) }, [loadData])
   useEffect(() => {
     return () => {
       if (coverPreview.startsWith('blob:')) URL.revokeObjectURL(coverPreview)

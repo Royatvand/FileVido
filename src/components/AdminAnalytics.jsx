@@ -111,9 +111,9 @@ function AdminAnalytics() {
     }
   }, [range])
 
-  useEffect(() => { loadAnalytics() }, [loadAnalytics])
+  useEffect(() => { Promise.resolve().then(loadAnalytics) }, [loadAnalytics])
 
-  const daily = data?.daily || []
+  const daily = useMemo(() => data?.daily || [], [data])
   const chartMax = Math.max(1, ...daily.map((item) => Number(item.views || 0)))
   const totals = data?.summary || {}
   const averageViews = useMemo(() => {

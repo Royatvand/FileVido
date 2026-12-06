@@ -73,7 +73,9 @@ export default async function handler(request, response) {
     const status = await resolveStatus(path)
     const html = await loadIndexHtml(request)
     response.setHeader('Content-Type', 'text/html; charset=utf-8')
-    response.setHeader('Cache-Control', status === 200 ? 'public, s-maxage=60, stale-while-revalidate=300' : 'public, s-maxage=60')
+    // HTML must not persist in browsers; Vercel CDN may cache it briefly.
+    response.setHeader('Cache-Control', 'no-store, max-age=0, must-revalidate')
+    response.setHeader('Vercel-CDN-Cache-Control', status === 200 ? 'public, s-maxage=60, stale-while-revalidate=300' : 'public, s-maxage=60')
     // صفحهٔ ۴۰۴ نباید ایندکس شود
     if (status === 404 || PRIVATE_PATH.test(`/${String(path || '').replace(/^\/+/, '')}`)) response.setHeader('X-Robots-Tag', 'noindex')
     response.status(status).send(html)

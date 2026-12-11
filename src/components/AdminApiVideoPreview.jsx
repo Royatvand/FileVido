@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import {
-  LuBookOpen,
   LuCircleCheck,
   LuExternalLink,
   LuFileVideo,
@@ -8,7 +7,6 @@ import {
   LuSave,
   LuShieldCheck,
   LuTag,
-  LuUserRound,
   LuVideo,
 } from 'react-icons/lu'
 import './AdminApiVideoPreview.css'

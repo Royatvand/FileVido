@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { LuExternalLink, LuMegaphone, LuSkipForward, LuVolume2 } from 'react-icons/lu'
+import { getAparatEmbedUrl } from '../lib/aparat'
 import { getActivePreviewAdCampaign, recordPreviewAdMetric } from '../lib/adsPreviewStore'
 import './VideoAdPlayer.css'
 
@@ -167,6 +168,5 @@ function VideoAdPlayer({ video }) {
   )
 }
 
-import { getAparatEmbedUrl } from '../lib/aparat'
 
 export default VideoAdPlayer

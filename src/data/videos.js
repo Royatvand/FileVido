@@ -1,19 +1,19 @@
 // داده‌های آزمایشی ویدیوها برای نسخه فعلی چارت مسترز
-// همه موارد فعلاً به یک ویدیوی واقعی آپارات متصل‌اند؛ این داده‌ها صرفاً نمایشی‌اند.
+// محتوای این فهرست فقط در صورت در دسترس نبودن دیتابیس به‌عنوان داده جایگزین نمایش داده می‌شود.
 
 export const videos = [
   {
     id: 'aparat-demo-1',
-    aparatId: 'gvtvv7m',
-    title: 'آموزش ترید — ویدیوی آزمایشی',
+    aparatId: 'diy3xod',
+    title: 'قسمت 17 | ICT 2026 Micro Emini S&P 500 Live Trade Execution | March 09, 2026',
     playlistLabel: 'آشنایی با محتوای آموزشی',
-    description: 'این ویدیو برای آزمایش تجربه تماشای چارت مسترز قرار داده شده است. در نسخه نهایی، توضیحات کامل آموزش، سرفصل‌ها و نکات مهم این بخش از پنل مدیریت ثبت خواهند شد.',
+    description: 'یک جلسه از دوره ICT 2026 با تدریس Michael Huddleston؛ تمرکز این بخش بر اجرای زنده معامله روی Micro E-mini S&P 500 است.',
     cover: '/covers/cover-1.svg',
     category: 'آموزش ترید',
-    duration: '12:30',
-    level: 'مقدماتی',
-    instructor: 'چارت مسترز',
-    tags: ['آموزش ترید', 'بازارهای مالی'],
+    duration: '17:25',
+    level: 'متوسط',
+    instructor: 'Michael Huddleston',
+    tags: ['ICT 2026', 'Micro E-mini', 'S&P 500'],
     playlistId: 'demo-learning-path',
   },
   {
@@ -21,7 +21,7 @@ export const videos = [
     aparatId: 'gvtvv7m',
     title: 'آموزش ترید — ویدیوی آزمایشی',
     playlistLabel: 'مفاهیم پایه بازار',
-    description: 'این توضیحات نمونه است و برای نمایش چیدمان صفحه استفاده می‌شود. بعداً توضیحات واقعی هر ویدیو از پنل مدیریت وارد خواهد شد.',
+    description: 'این توضیحات نمونه است و برای نمایش چیدمان صفحه استفاده می‌شود. بعداً توضیحات واقعی هر ویدیو از پنل مدیریت وارد خواهند شد.',
     cover: '/covers/cover-2.svg',
     category: 'آموزش ترید',
     duration: '18:45',

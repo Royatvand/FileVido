@@ -7,9 +7,11 @@ import AdminIndicators from '../components/AdminIndicators'
 import AdminAppVersions from '../components/AdminAppVersions'
 import AdminSupportTickets from '../components/AdminSupportTickets'
 import AdminAnalytics from '../components/AdminAnalytics'
+import AdminApiVideoPreview from '../components/AdminApiVideoPreview'
+import AdminAds from '../components/AdminAds'
 import { extractAparatId } from '../lib/aparat'
 import { Link, useNavigate } from 'react-router-dom'
-import { LuVideo, LuCirclePlus, LuFolderTree, LuListVideo, LuImage, LuChartCandlestick, LuSmartphone, LuExternalLink, LuLogOut, LuFilm, LuCircleCheck, LuPencilLine, LuLayers, LuLifeBuoy, LuChartNoAxesCombined, LuMic } from 'react-icons/lu'
+import { LuVideo, LuCirclePlus, LuFolderTree, LuListVideo, LuImage, LuChartCandlestick, LuSmartphone, LuExternalLink, LuLogOut, LuFilm, LuCircleCheck, LuPencilLine, LuLayers, LuLifeBuoy, LuChartNoAxesCombined, LuMic, LuMegaphone } from 'react-icons/lu'
 
 const emptyForm = {
   title: '', slug: '', description: '', aparat_id: '', cover_url: '',
@@ -22,6 +24,7 @@ const emptyForm = {
 const ADMIN_NAV = [
   { label: 'محتوای آموزشی', items: [
     { id: 'videos', label: 'ویدیوها', Icon: LuVideo },
+    { id: 'api-video', label: 'انتشار با api.video', Icon: LuVideo },
     { id: 'form', label: 'افزودن ویدیو', Icon: LuCirclePlus },
     { id: 'interview-form', label: 'افزودن مصاحبه تریدر', Icon: LuMic },
     { id: 'categories', label: 'دسته‌بندی‌ها', Icon: LuFolderTree },
@@ -29,6 +32,7 @@ const ADMIN_NAV = [
   ] },
   { label: 'سایت', items: [
     { id: 'banners', label: 'اسلایدر', Icon: LuImage },
+    { id: 'ads', label: 'مدیریت تبلیغات', Icon: LuMegaphone },
     { id: 'indicators', label: 'اندیکاتورها', Icon: LuChartCandlestick },
   ] },
   { label: 'تحلیل و رشد', items: [
@@ -247,7 +251,9 @@ function AdminDashboard() {
 
   const tabTitle =
     activeTab === 'videos' ? 'ویدیوها'
+      : activeTab === 'api-video' ? 'انتشار ویدیو با api.video'
       : activeTab === 'form' ? (editingId ? (form.kind === 'interview' ? 'ویرایش مصاحبه' : 'ویرایش ویدیو') : (form.kind === 'interview' ? 'افزودن مصاحبه تریدر' : 'افزودن ویدیوی جدید'))
+        : activeTab === 'ads' ? 'مدیریت تبلیغات'
         : activeTab === 'banners' ? 'اسلایدر صفحه اصلی'
           : activeTab === 'playlists' ? 'مدیریت پلی‌لیست‌ها'
             : activeTab === 'indicators' ? 'اندیکاتورها و اسکریپت‌ها'
@@ -352,6 +358,8 @@ function AdminDashboard() {
           </form>
         )}
 
+        {activeTab === 'api-video' && <AdminApiVideoPreview />}
+        {activeTab === 'ads' && <AdminAds />}
         {activeTab === 'playlists' && <AdminPlaylists onNotice={setNotice} />}
         {activeTab === 'banners' && <AdminBanners videos={videos} onNotice={setNotice} />}
         {activeTab === 'indicators' && <AdminIndicators onNotice={setNotice} />}

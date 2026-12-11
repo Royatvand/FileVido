@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { getVideoById, getAparatEmbedUrl, getPlaylistForVideo, videos } from '../data/videos'
+import { getVideoById, getPlaylistForVideo, videos } from '../data/videos'
 import { supabase, userAuth, userLearning } from '../lib/supabase'
 import NotFound from './NotFound'
 import { setPageSeo } from '../lib/seo'
@@ -8,6 +8,7 @@ import { stripIconTokens } from '../lib/iconTokens'
 import RichText from '../components/RichText'
 import SubtitleTip from '../components/SubtitleTip'
 import ShareDialog from '../components/ShareDialog'
+import VideoAdPlayer from '../components/VideoAdPlayer'
 import { LuShare2, LuHeart, LuCircleCheck } from 'react-icons/lu'
 import { formatFileSize } from '../lib/indicators'
 import './VideoPage.css'
@@ -181,7 +182,7 @@ function VideoPage({ videoId }) {
       <div className={'watch-layout ' + (playlist ? 'has-playlist' : '')}>
         <div className="watch-main">
           {playlist && <SubtitleTip />}
-          <div className="player-frame"><iframe src={getAparatEmbedUrl(video.aparatId)} title={video.title} allowFullScreen loading="lazy" referrerPolicy="strict-origin-when-cross-origin" /></div>
+          <VideoAdPlayer video={video} />
           <section className="video-info">
             <div className="video-title-row">
               {video.category && <span className="video-category">{video.category}</span>}

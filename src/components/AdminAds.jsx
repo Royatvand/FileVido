@@ -17,7 +17,7 @@ import {
   LuX,
 } from 'react-icons/lu'
 import { supabase } from '../lib/supabase'
-import { listPreviewAdCampaigns, savePreviewAdCampaign } from '../lib/adsPreviewStore'
+import { listPreviewAdCampaigns, savePreviewAdCampaign, removePreviewAdCampaign } from '../lib/adsPreviewStore'
 import './AdminAds.css'
 
 const MAX_VIDEO_BYTES = 50 * 1024 * 1024
@@ -184,6 +184,7 @@ function AdminAds() {
     setSaving(true)
     setNotice('')
     let uploadedPath = ''
+    let campaignSaved = false
     try {
       let videoPath = previousCampaign?.videoPath || ''
       if (form.videoFile) {
@@ -207,6 +208,8 @@ function AdminAds() {
       }
 
       const saved = await supabase.saveAdCampaign(values, editingId)
+      // Do not remove the uploaded asset after the DB row points to it.
+      campaignSaved = true
       if (previousCampaign?.videoPath && uploadedPath && previousCampaign.videoPath !== uploadedPath) {
         await supabase.removeAdVideo(previousCampaign.videoPath).catch(() => {})
       }
@@ -218,8 +221,16 @@ function AdminAds() {
       setForm(EMPTY_FORM)
       return saved
     } catch (error) {
-      if (uploadedPath) await supabase.removeAdVideo(uploadedPath).catch(() => {})
-      setNotice(error?.message || 'ذخیره کمپین انجام نشد.')
+      // If the DB write succeeded but refreshing the list failed, keep the referenced video.
+      if (uploadedPath && !campaignSaved) await supabase.removeAdVideo(uploadedPath).catch(() => {})
+      if (campaignSaved) {
+        setIsFormOpen(false)
+        setEditingId(null)
+        setForm(EMPTY_FORM)
+        setNotice('کمپین ذخیره شد؛ اما بازخوانی فهرست با خطا مواجه شد. صفحه را تازه‌سازی کن.')
+      } else {
+        setNotice(error?.message || 'ذخیره کمپین انجام نشد.')
+      }
     } finally {
       setSaving(false)
     }
@@ -286,6 +297,7 @@ function AdminAds() {
 
     for (const legacy of pending) {
       let uploadedPath = ''
+      let campaignSaved = false
       try {
         const uploaded = await supabase.uploadAdVideo(legacy.videoBlob)
         uploadedPath = uploaded.path
@@ -302,10 +314,21 @@ function AdminAds() {
           duration_seconds: Math.max(0, Math.round(Number(legacy.durationSeconds || 0))),
           status: legacy.status === 'active' ? 'active' : 'draft',
         })
-        await savePreviewAdCampaign({ ...legacy, migratedToId: saved.id })
+        campaignSaved = true
+        try {
+          await savePreviewAdCampaign({ ...legacy, migratedToId: saved.id })
+        } catch {
+          // The central copy is safe now; remove the local copy if its migration marker cannot be saved.
+          try {
+            await removePreviewAdCampaign(legacy.id)
+          } catch {
+            errors.push('یک کمپین در دیتابیس مرکزی ذخیره شد، اما پاک‌سازی نسخه محلی انجام نشد؛ قبل از انتقال دوباره، فهرست کمپین‌های مرکزی را بررسی کن.')
+          }
+        }
         imported += 1
       } catch (error) {
-        if (uploadedPath) await supabase.removeAdVideo(uploadedPath).catch(() => {})
+        // Never delete a video after its campaign row has been committed.
+        if (uploadedPath && !campaignSaved) await supabase.removeAdVideo(uploadedPath).catch(() => {})
         errors.push(error?.message || 'انتقال یک کمپین انجام نشد.')
       }
     }

@@ -47,12 +47,28 @@ async function verifyAdmin(accessToken) {
   return { user }
 }
 
-async function apiVideoRequest(path, options = {}) {
+async function getApiVideoAccessToken() {
+  const response = await fetch(`${API_VIDEO_BASE}/auth/api-key`, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ apiKey: API_VIDEO_KEY }),
+    signal: AbortSignal.timeout(10000),
+  })
+  const payload = await response.json().catch(() => null)
+  if (!response.ok || !payload?.access_token) {
+    const error = new Error('api.video نتوانست دسترسی موقت صادر کند.')
+    error.status = response.status
+    throw error
+  }
+  return payload.access_token
+}
+
+async function apiVideoRequest(path, accessToken, options = {}) {
   const response = await fetch(`${API_VIDEO_BASE}${path}`, {
     ...options,
     headers: {
       Accept: 'application/json',
-      Authorization: `Bearer ${API_VIDEO_KEY}`,
+      Authorization: `Bearer ${accessToken}`,
       ...(options.body ? { 'Content-Type': 'application/json' } : {}),
       ...options.headers,
     },
@@ -114,8 +130,10 @@ export default async function handler(req, res) {
   }
 
   try {
+    const accessToken = await getApiVideoAccessToken()
+
     if (action === 'create-upload-token') {
-      const token = await apiVideoRequest('/upload-tokens', {
+      const token = await apiVideoRequest('/upload-tokens', accessToken, {
         method: 'POST',
         body: JSON.stringify({ ttl: 3600 }),
       })
@@ -138,7 +156,7 @@ export default async function handler(req, res) {
       if (!isVideoId(videoId) || !title || title.length > 200 || description.length > 10000) {
         return send(res, 400, { message: 'شناسه یا اطلاعات ویدیو معتبر نیست.' })
       }
-      const updated = await apiVideoRequest(`/videos/${encodeURIComponent(videoId)}`, {
+      const updated = await apiVideoRequest(`/videos/${encodeURIComponent(videoId)}`, accessToken, {
         method: 'PATCH',
         body: JSON.stringify({ title, description, tags, public: true, mp4Support: true }),
       })
@@ -148,7 +166,7 @@ export default async function handler(req, res) {
     if (action === 'get-status') {
       const videoId = String(body.videoId || '')
       if (!isVideoId(videoId)) return send(res, 400, { message: 'شناسه ویدیو معتبر نیست.' })
-      const status = await apiVideoRequest(`/videos/${encodeURIComponent(videoId)}/status`)
+      const status = await apiVideoRequest(`/videos/${encodeURIComponent(videoId)}/status`, accessToken)
       return send(res, 200, {
         status: status?.status || status?.ingest?.status || 'unknown',
         playable: status?.encoding?.playable === true,

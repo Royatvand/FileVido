@@ -5,13 +5,14 @@ import AdminBanners from '../components/AdminBanners'
 import AdminPlaylists from '../components/AdminPlaylists'
 import AdminIndicators from '../components/AdminIndicators'
 import AdminAppVersions from '../components/AdminAppVersions'
+import AdminAdmins from '../components/AdminAdmins'
 import AdminSupportTickets from '../components/AdminSupportTickets'
 import AdminAnalytics from '../components/AdminAnalytics'
 import AdminApiVideoPreview from '../components/AdminApiVideoPreview'
 import AdminAds from '../components/AdminAds'
 import { extractAparatId } from '../lib/aparat'
 import { Link, useNavigate } from 'react-router-dom'
-import { LuVideo, LuCirclePlus, LuFolderTree, LuListVideo, LuImage, LuChartCandlestick, LuSmartphone, LuExternalLink, LuLogOut, LuFilm, LuCircleCheck, LuPencilLine, LuLayers, LuLifeBuoy, LuChartNoAxesCombined, LuMic, LuMegaphone } from 'react-icons/lu'
+import { LuVideo, LuCirclePlus, LuFolderTree, LuListVideo, LuImage, LuChartCandlestick, LuSmartphone, LuExternalLink, LuLogOut, LuFilm, LuCircleCheck, LuPencilLine, LuLayers, LuLifeBuoy, LuChartNoAxesCombined, LuMic, LuMegaphone, LuShieldCheck } from 'react-icons/lu'
 
 const emptyForm = {
   title: '', slug: '', description: '', aparat_id: '', cover_url: '',
@@ -40,6 +41,9 @@ const ADMIN_NAV = [
   ] },
   { label: 'اپلیکیشن', items: [
     { id: 'app-versions', label: 'نسخه‌های اپ', Icon: LuSmartphone },
+  ] },
+  { label: 'مدیریت', items: [
+    { id: 'admins', label: 'ادمین‌ها', Icon: LuShieldCheck },
   ] },
   { label: 'پشتیبانی', items: [
     { id: 'support-tickets', label: 'تیکت‌های پشتیبانی', Icon: LuLifeBuoy },
@@ -258,6 +262,7 @@ function AdminDashboard() {
           : activeTab === 'playlists' ? 'مدیریت پلی‌لیست‌ها'
             : activeTab === 'indicators' ? 'اندیکاتورها و اسکریپت‌ها'
                : activeTab === 'app-versions' ? 'نسخه‌های اپ اندروید'
+                : activeTab === 'admins' ? 'مدیریت ادمین‌ها'
                 : activeTab === 'support-tickets' ? 'تیکت‌های پشتیبانی'
                   : activeTab === 'analytics' ? 'آمار سایت'
                     : 'دسته‌بندی‌ها'
@@ -364,6 +369,7 @@ function AdminDashboard() {
         {activeTab === 'banners' && <AdminBanners videos={videos} onNotice={setNotice} />}
         {activeTab === 'indicators' && <AdminIndicators onNotice={setNotice} />}
         {activeTab === 'app-versions' && <AdminAppVersions onNotice={setNotice} />}
+        {activeTab === 'admins' && <AdminAdmins onNotice={setNotice} />}
         {activeTab === 'support-tickets' && <AdminSupportTickets onNotice={setNotice} />}
         {activeTab === 'analytics' && <AdminAnalytics />}
 

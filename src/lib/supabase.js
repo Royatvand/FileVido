@@ -581,6 +581,23 @@ export const supabase = {
     if (!session?.access_token) return null
     return request('/auth/v1/user', {}, session.access_token)
   },
+  async listAdmins() {
+    const session = await getValidSession()
+    if (!session?.access_token || session.user?.app_metadata?.role !== 'admin') {
+      throw new Error('فقط مدیر سایت اجازه دیدن لیست ادمین‌ها را دارد.')
+    }
+    return request('/rest/v1/rpc/admin_list_admins', { method: 'POST', body: '{}' }, session.access_token)
+  },
+  async setAdminByEmail(email, makeAdmin) {
+    const session = await getValidSession()
+    if (!session?.access_token || session.user?.app_metadata?.role !== 'admin') {
+      throw new Error('فقط مدیر سایت اجازه مدیریت ادمین‌ها را دارد.')
+    }
+    return request('/rest/v1/rpc/admin_set_admin', {
+      method: 'POST',
+      body: JSON.stringify({ p_email: email, p_make_admin: makeAdmin }),
+    }, session.access_token)
+  },
   async getSiteAnalytics(from, to) {
     const session = await getValidSession()
     if (!session?.access_token || session.user?.app_metadata?.role !== 'admin') {

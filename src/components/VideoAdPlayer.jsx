@@ -80,6 +80,7 @@ function formatTime(seconds) {
 function VideoAdPlayer({
   video,
   learningProgress,
+  progressReady = true,
   onPlaybackPlay,
   onPlaybackTimeUpdate,
   onPlaybackPause,
@@ -136,6 +137,7 @@ function VideoAdPlayer({
       || video?.provider !== 'api_video'
       || !video?.apiVideoId
       || !video?.learningVideoId
+      || !progressReady
       || !iframeRef.current
     ) return undefined
 
@@ -198,6 +200,7 @@ function VideoAdPlayer({
     video?.provider,
     video?.apiVideoId,
     video?.learningVideoId,
+    progressReady,
     onPlaybackPlay,
     onPlaybackTimeUpdate,
     onPlaybackPause,
@@ -211,6 +214,7 @@ function VideoAdPlayer({
       phase !== 'content'
       || video?.provider === 'api_video'
       || !video?.learningVideoId
+      || !progressReady
       || !iframeRef.current
     ) return undefined
 
@@ -248,6 +252,7 @@ function VideoAdPlayer({
     phase,
     video?.provider,
     video?.learningVideoId,
+    progressReady,
     onPlaybackPlay,
     onPlaybackTimeUpdate,
     onPlaybackPause,

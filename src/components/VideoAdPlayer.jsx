@@ -24,17 +24,28 @@ function VideoAdPlayer({ video }) {
   useEffect(() => {
     let active = true
     let objectUrl = ''
+    let timer = 0
     impressionRecorded.current = false
-    setPhase('loading')
-    setCampaign(null)
-    setMediaUrl('')
-    setCurrentTime(0)
-    setDuration(0)
-    setCanSkip(false)
+    // ریست حالت پلیر برای ویدیوی جدید (بدون setState هم‌زمان داخل effect)
+    Promise.resolve().then(() => {
+      if (!active) return
+      setPhase('loading')
+      setCampaign(null)
+      setMediaUrl('')
+      setCurrentTime(0)
+      setDuration(0)
+      setCanSkip(false)
+    })
+
+    // اگر ذخیره‌ساز مرورگر (IndexedDB) جواب ندهد یا بسته باشد، ویدیوی اصلی نباید برای همیشه پشت «در حال آماده‌سازی» بماند.
+    timer = window.setTimeout(() => {
+      if (active) setPhase((current) => (current === 'loading' ? 'content' : current))
+    }, 2000)
 
     getActivePreviewAdCampaign()
       .then((activeCampaign) => {
         if (!active) return
+        window.clearTimeout(timer)
         if (!activeCampaign?.videoBlob) {
           setPhase('content')
           return
@@ -45,11 +56,13 @@ function VideoAdPlayer({ video }) {
         setPhase('ad')
       })
       .catch(() => {
+        window.clearTimeout(timer)
         if (active) setPhase('content')
       })
 
     return () => {
       active = false
+      window.clearTimeout(timer)
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
   }, [video?.id])

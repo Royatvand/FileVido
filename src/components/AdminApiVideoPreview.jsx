@@ -119,7 +119,7 @@ async function uploadFile(file, uploadInfo, onProgress) {
   return videoId
 }
 
-function AdminApiVideoPreview() {
+function AdminApiVideoPreview({ onUploaded }) {
   const [form, setForm] = useState(initialForm)
   const [file, setFile] = useState(null)
   const [categories, setCategories] = useState([])
@@ -294,9 +294,10 @@ function AdminApiVideoPreview() {
         playlistWarning,
       ].filter(Boolean)
       setNotice(messages.join(' '))
-      if (!metadataWarning && !playlistWarning) {
-        setForm(initialForm)
-        setFile(null)
+      setForm(initialForm)
+      setFile(null)
+      if (onUploaded) {
+        await Promise.resolve(onUploaded()).catch(() => {})
       }
     } catch (uploadError) {
       const suffix = uploadedVideoId ? ` شناسه فایل آپلودشده: ${uploadedVideoId}` : ''

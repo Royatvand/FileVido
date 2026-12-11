@@ -33,7 +33,6 @@ declare
   v_current_time numeric(10,2);
   v_duration numeric(10,2);
   v_watched_delta numeric(10,2);
-  v_max_duration numeric(10,2);
   v_row public.user_video_progress%rowtype;
 begin
   if v_user_id is null then
@@ -61,7 +60,7 @@ begin
   -- malformed client payload cannot add an arbitrarily large amount at once.
   v_watched_delta := least(greatest(0, coalesce(p_watched_delta, 0)), 30)::numeric(10,2);
 
-  insert into public.user_video_progress (
+  insert into public.user_video_progress as existing_progress (
     user_id,
     video_id,
     last_watched_at,
@@ -84,34 +83,34 @@ begin
     last_watched_at = now(),
     last_position_seconds = excluded.last_position_seconds,
     duration_seconds = greatest(
-      public.user_video_progress.duration_seconds,
+      existing_progress.duration_seconds,
       excluded.duration_seconds
     ),
     watched_seconds = case
-      when greatest(public.user_video_progress.duration_seconds, excluded.duration_seconds) > 0
+      when greatest(existing_progress.duration_seconds, excluded.duration_seconds) > 0
         then least(
-          public.user_video_progress.watched_seconds + excluded.watched_seconds,
-          greatest(public.user_video_progress.duration_seconds, excluded.duration_seconds)
+          existing_progress.watched_seconds + excluded.watched_seconds,
+          greatest(existing_progress.duration_seconds, excluded.duration_seconds)
         )
-      else public.user_video_progress.watched_seconds + excluded.watched_seconds
+      else existing_progress.watched_seconds + excluded.watched_seconds
     end,
-    is_completed = public.user_video_progress.is_completed
+    is_completed = existing_progress.is_completed
       or (
-        greatest(public.user_video_progress.duration_seconds, excluded.duration_seconds) > 0
+        greatest(existing_progress.duration_seconds, excluded.duration_seconds) > 0
         and least(
-          public.user_video_progress.watched_seconds + excluded.watched_seconds,
-          greatest(public.user_video_progress.duration_seconds, excluded.duration_seconds)
-        ) >= greatest(public.user_video_progress.duration_seconds, excluded.duration_seconds) * 0.9
+          existing_progress.watched_seconds + excluded.watched_seconds,
+          greatest(existing_progress.duration_seconds, excluded.duration_seconds)
+        ) >= greatest(existing_progress.duration_seconds, excluded.duration_seconds) * 0.9
       ),
     completed_at = case
-      when public.user_video_progress.is_completed then public.user_video_progress.completed_at
-      when greatest(public.user_video_progress.duration_seconds, excluded.duration_seconds) > 0
+      when existing_progress.is_completed then existing_progress.completed_at
+      when greatest(existing_progress.duration_seconds, excluded.duration_seconds) > 0
         and least(
-          public.user_video_progress.watched_seconds + excluded.watched_seconds,
-          greatest(public.user_video_progress.duration_seconds, excluded.duration_seconds)
-        ) >= greatest(public.user_video_progress.duration_seconds, excluded.duration_seconds) * 0.9
+          existing_progress.watched_seconds + excluded.watched_seconds,
+          greatest(existing_progress.duration_seconds, excluded.duration_seconds)
+        ) >= greatest(existing_progress.duration_seconds, excluded.duration_seconds) * 0.9
         then now()
-      else public.user_video_progress.completed_at
+      else existing_progress.completed_at
     end,
     updated_at = now()
   returning * into v_row;

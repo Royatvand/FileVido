@@ -591,6 +591,147 @@ export const supabase = {
       body: JSON.stringify({ p_from: from, p_to: to }),
     }, session.access_token)
   },
+  async listAdCampaigns() {
+    const session = await getValidSession()
+    if (!session?.access_token || session.user?.app_metadata?.role !== 'admin') {
+      throw new Error('برای مدیریت کمپین‌ها باید با حساب مدیر وارد شوید.')
+    }
+    const token = session.access_token
+    const [rows, metricRows] = await Promise.all([
+      request('/rest/v1/ad_campaigns?select=*&order=created_at.desc', {}, token),
+      request('/rest/v1/ad_campaign_metrics?select=campaign_id,impressions,completed,skipped,clicks', {}, token),
+    ])
+    const metricsById = new Map((metricRows || []).map((item) => [item.campaign_id, {
+      impressions: Number(item.impressions || 0),
+      completed: Number(item.completed || 0),
+      skipped: Number(item.skipped || 0),
+      clicks: Number(item.clicks || 0),
+    }]))
+    return (rows || []).map((campaign) => ({
+      ...campaign,
+      video_url: this.getAdVideoPublicUrl(campaign.video_path),
+      metrics: metricsById.get(campaign.id) || { impressions: 0, completed: 0, skipped: 0, clicks: 0 },
+    }))
+  },
+  async getActiveAdCampaign() {
+    let session = null
+    try { session = await getValidSession() } catch { /* بازدیدکننده ناشناس می‌تواند کمپین فعال را بخواند */ }
+    const rows = await request(
+      '/rest/v1/ad_campaigns?select=id,campaign_name,advertiser_name,destination_url,skip_after,video_path,video_name&status=eq.active&placement=eq.all&order=created_at.asc&limit=1',
+      {},
+      session?.access_token,
+    )
+    const campaign = rows?.[0]
+    return campaign ? { ...campaign, video_url: this.getAdVideoPublicUrl(campaign.video_path) } : null
+  },
+  getAdVideoPublicUrl(path) {
+    if (!path || !SUPABASE_URL) return ''
+    const encodedPath = String(path).split('/').map(encodeURIComponent).join('/')
+    return `${SUPABASE_URL}/storage/v1/object/public/ad-videos/${encodedPath}`
+  },
+  async uploadAdVideo(file) {
+    const session = await getValidSession()
+    if (!session?.access_token || session.user?.app_metadata?.role !== 'admin') {
+      throw new Error('برای آپلود تبلیغ باید با حساب مدیر وارد شوید.')
+    }
+    const allowed = {
+      'video/mp4': 'mp4',
+      'video/webm': 'webm',
+      'video/quicktime': 'mov',
+    }
+    const extension = allowed[file?.type]
+    if (!extension) throw new Error('فقط فایل MP4، WebM یا MOV مجاز است.')
+    if (!file.size || file.size > 50 * 1024 * 1024) throw new Error('حجم فایل تبلیغ باید حداکثر ۵۰ مگابایت باشد.')
+
+    const path = `campaigns/${crypto.randomUUID()}.${extension}`
+    const response = await storageUpload(`${SUPABASE_URL}/storage/v1/object/ad-videos/${path}`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${session.access_token}`,
+        'Content-Type': file.type,
+        'Cache-Control': 'max-age=31536000',
+        'x-upsert': 'false',
+      },
+      body: file,
+    }, 'آپلود فایل تبلیغ')
+    const result = await response.json().catch(() => null)
+    if (!response.ok) {
+      throw new Error(result?.message || result?.error || 'آپلود تبلیغ به Storage انجام نشد.')
+    }
+    return { path, url: this.getAdVideoPublicUrl(path) }
+  },
+  async removeAdVideo(path) {
+    if (!path) return
+    const session = await getValidSession()
+    if (!session?.access_token || session.user?.app_metadata?.role !== 'admin') {
+      throw new Error('برای حذف فایل تبلیغ باید با حساب مدیر وارد شوید.')
+    }
+    const encodedPath = String(path).split('/').map(encodeURIComponent).join('/')
+    const response = await fetch(`${SUPABASE_URL}/storage/v1/object/ad-videos/${encodedPath}`, {
+      method: 'DELETE',
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${session.access_token}` },
+    })
+    if (!response.ok && response.status !== 404) {
+      const result = await response.json().catch(() => null)
+      throw new Error(result?.message || result?.error || 'حذف فایل تبلیغ انجام نشد.')
+    }
+  },
+  async saveAdCampaign(values, id = null) {
+    const session = await getValidSession()
+    if (!session?.access_token || session.user?.app_metadata?.role !== 'admin') {
+      throw new Error('برای ذخیره کمپین باید با حساب مدیر وارد شوید.')
+    }
+    const path = id
+      ? `/rest/v1/ad_campaigns?id=eq.${encodeURIComponent(id)}`
+      : '/rest/v1/ad_campaigns'
+    const rows = await request(path, {
+      method: id ? 'PATCH' : 'POST',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({ ...values, updated_at: new Date().toISOString() }),
+    }, session.access_token)
+    if (!rows?.[0]) throw new Error('کمپین ذخیره نشد؛ دسترسی دیتابیس را بررسی کن.')
+    return rows[0]
+  },
+  async updateAdCampaignStatus(id, status) {
+    if (!['active', 'draft'].includes(status)) throw new Error('وضعیت کمپین معتبر نیست.')
+    const session = await getValidSession()
+    if (!session?.access_token || session.user?.app_metadata?.role !== 'admin') {
+      throw new Error('برای تغییر وضعیت کمپین باید با حساب مدیر وارد شوید.')
+    }
+    const rows = await request(`/rest/v1/ad_campaigns?id=eq.${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({ status, updated_at: new Date().toISOString() }),
+    }, session.access_token)
+    if (!rows?.length) throw new Error('تغییر وضعیت کمپین ذخیره نشد.')
+    return rows[0]
+  },
+  async deleteAdCampaign(id) {
+    const session = await getValidSession()
+    if (!session?.access_token || session.user?.app_metadata?.role !== 'admin') {
+      throw new Error('برای حذف کمپین باید با حساب مدیر وارد شوید.')
+    }
+    const rows = await request(`/rest/v1/ad_campaigns?select=video_path&id=eq.${encodeURIComponent(id)}`, {}, session.access_token)
+    await request(`/rest/v1/ad_campaigns?id=eq.${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: { Prefer: 'return=minimal' },
+    }, session.access_token)
+    if (rows?.[0]?.video_path) {
+      await this.removeAdVideo(rows[0].video_path).catch(() => {})
+    }
+    return true
+  },
+  async recordAdCampaignEvent(campaignId, eventType, visitorId) {
+    if (!campaignId || !visitorId || !['impression', 'completed', 'skipped', 'click'].includes(eventType)) return
+    let session = null
+    try { session = await getValidSession() } catch { /* ثبت آمار با نقش anon هم مجاز است */ }
+    return request('/rest/v1/ad_campaign_events?on_conflict=campaign_id,visitor_id,event_type', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+      body: JSON.stringify({ campaign_id: campaignId, visitor_id: visitorId, event_type: eventType }),
+    }, session?.access_token)
+  },
   async select(table, query = '', columns = '*') {
     const session = await getValidSession()
     return request(`/rest/v1/${table}?select=${columns}${query}`, {}, session?.access_token)

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   LuBadgeCheck,
+  LuCloudUpload,
   LuExternalLink,
   LuEye,
   LuFileVideo,
@@ -15,13 +16,11 @@ import {
   LuVideo,
   LuX,
 } from 'react-icons/lu'
-import {
-  listPreviewAdCampaigns,
-  savePreviewAdCampaign,
-  updatePreviewAdCampaignStatus,
-  removePreviewAdCampaign,
-} from '../lib/adsPreviewStore'
+import { supabase } from '../lib/supabase'
+import { listPreviewAdCampaigns, savePreviewAdCampaign } from '../lib/adsPreviewStore'
 import './AdminAds.css'
+
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024
 
 const EMPTY_FORM = {
   campaignName: '',
@@ -61,44 +60,68 @@ function formatFileSize(bytes) {
     : Math.max(1, Math.round(bytes / 1024)) + ' کیلوبایت'
 }
 
+function mapCampaign(row) {
+  return {
+    ...row,
+    campaignName: row.campaign_name,
+    advertiserName: row.advertiser_name,
+    advertiserType: row.advertiser_type,
+    destinationUrl: row.destination_url,
+    skipAfter: row.skip_after,
+    videoName: row.video_name,
+    fileSize: Number(row.file_size || 0),
+    durationSeconds: Number(row.duration_seconds || 0),
+    videoPath: row.video_path,
+    videoUrl: row.video_url || supabase.getAdVideoPublicUrl(row.video_path),
+    metrics: row.metrics || { impressions: 0, completed: 0, skipped: 0, clicks: 0 },
+  }
+}
+
 function AdminAds() {
   const [campaigns, setCampaigns] = useState([])
+  const [legacyCampaigns, setLegacyCampaigns] = useState([])
   const [form, setForm] = useState(EMPTY_FORM)
   const [editingId, setEditingId] = useState(null)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [filter, setFilter] = useState('all')
   const [notice, setNotice] = useState('')
   const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [migrating, setMigrating] = useState(false)
   const previewUrls = useRef(new Set())
+
+  async function loadCampaigns() {
+    const rows = await supabase.listAdCampaigns()
+    setCampaigns((rows || []).map(mapCampaign))
+  }
 
   useEffect(() => {
     let active = true
-    listPreviewAdCampaigns()
-      .then((rows) => {
+    Promise.all([
+      supabase.listAdCampaigns(),
+      listPreviewAdCampaigns().catch(() => []),
+    ])
+      .then(([rows, oldRows]) => {
         if (!active) return
-        const hydrated = (rows || []).map((campaign) => {
-          const videoUrl = campaign.videoBlob ? URL.createObjectURL(campaign.videoBlob) : ''
-          if (videoUrl) previewUrls.current.add(videoUrl)
-          return { ...campaign, videoUrl }
-        })
-        setCampaigns(hydrated)
+        setCampaigns((rows || []).map(mapCampaign))
+        setLegacyCampaigns((oldRows || []).filter((item) => !item.migratedToId && item.videoBlob instanceof Blob))
       })
       .catch((error) => {
-        if (active) setNotice(error?.message || 'خواندن کمپین‌های ذخیره‌شده انجام نشد.')
+        if (active) setNotice(error?.message || 'خواندن کمپین‌های مرکزی انجام نشد.')
       })
       .finally(() => {
         if (active) setLoading(false)
       })
-    return () => { active = false }
-  }, [])
-
-  useEffect(() => () => {
-    previewUrls.current.forEach((url) => URL.revokeObjectURL(url))
+    return () => {
+      active = false
+      previewUrls.current.forEach((url) => URL.revokeObjectURL(url))
+    }
   }, [])
 
   const activeCount = campaigns.filter((campaign) => campaign.status === 'active').length
   const draftCount = campaigns.length - activeCount
   const visibleCampaigns = campaigns.filter((campaign) => filter === 'all' || campaign.status === filter)
+  const totalImpressions = campaigns.reduce((sum, item) => sum + Number(item.metrics?.impressions || 0), 0)
 
   function openNewCampaign() {
     setForm(EMPTY_FORM)
@@ -114,7 +137,18 @@ function AdminAds() {
 
   function handleVideoChange(event) {
     const file = event.target.files?.[0]
+    event.target.value = ''
     if (!file) return
+
+    const supportedTypes = ['video/mp4', 'video/webm', 'video/quicktime']
+    if (!supportedTypes.includes(file.type)) {
+      setNotice('فقط فایل MP4، WebM یا MOV مجاز است.')
+      return
+    }
+    if (file.size > MAX_VIDEO_BYTES) {
+      setNotice('حجم فایل تبلیغ باید حداکثر ۵۰ مگابایت باشد.')
+      return
+    }
 
     const previewUrl = URL.createObjectURL(file)
     previewUrls.current.add(previewUrl)
@@ -126,6 +160,7 @@ function AdminAds() {
       fileSize: file.size,
       durationSeconds: 0,
     }))
+    setNotice('')
   }
 
   async function handleSubmit(event) {
@@ -141,43 +176,52 @@ function AdminAds() {
     }
 
     const previousCampaign = editingId ? campaigns.find((item) => item.id === editingId) : null
-    const videoBlob = form.videoFile || previousCampaign?.videoBlob
-    if (!(videoBlob instanceof Blob)) {
+    if (!form.videoFile && !previousCampaign?.videoPath) {
       setNotice('برای کمپین یک فایل ویدیویی انتخاب کن.')
       return
     }
 
-    const now = new Date().toISOString()
-    const campaignRecord = {
-      id: editingId || 'preview-' + Date.now(),
-      campaignName: form.campaignName.trim(),
-      advertiserName: form.advertiserName.trim(),
-      advertiserType: form.advertiserType,
-      destinationUrl: destination.toString(),
-      placement: form.placement,
-      skipAfter: form.skipAfter,
-      videoName: form.videoName,
-      fileSize: form.fileSize,
-      durationSeconds: form.durationSeconds,
-      videoBlob,
-      status: previousCampaign?.status || 'draft',
-      metrics: previousCampaign?.metrics || { impressions: 0, completed: 0, skipped: 0, clicks: 0 },
-      createdAt: previousCampaign?.createdAt || now,
-      updatedAt: now,
-    }
-
+    setSaving(true)
+    setNotice('')
+    let uploadedPath = ''
     try {
-      await savePreviewAdCampaign(campaignRecord)
-      const campaign = { ...campaignRecord, videoUrl: form.videoUrl || previousCampaign?.videoUrl || '' }
-      setCampaigns((current) => editingId
-        ? current.map((item) => item.id === editingId ? campaign : item)
-        : [campaign, ...current])
-      setNotice(editingId ? 'تغییرات کمپین در فضای Preview همین مرورگر ذخیره شد.' : 'کمپین ذخیره شد و در وضعیت پیش‌نویس قرار گرفت.')
+      let videoPath = previousCampaign?.videoPath || ''
+      if (form.videoFile) {
+        const uploaded = await supabase.uploadAdVideo(form.videoFile)
+        uploadedPath = uploaded.path
+        videoPath = uploaded.path
+      }
+
+      const values = {
+        campaign_name: form.campaignName.trim(),
+        advertiser_name: form.advertiserName.trim(),
+        advertiser_type: form.advertiserType,
+        destination_url: destination.toString(),
+        placement: 'all',
+        skip_after: form.skipAfter,
+        video_path: videoPath,
+        video_name: form.videoName,
+        file_size: form.fileSize,
+        duration_seconds: Math.max(0, Math.round(form.durationSeconds)),
+        status: previousCampaign?.status || 'draft',
+      }
+
+      const saved = await supabase.saveAdCampaign(values, editingId)
+      if (previousCampaign?.videoPath && uploadedPath && previousCampaign.videoPath !== uploadedPath) {
+        await supabase.removeAdVideo(previousCampaign.videoPath).catch(() => {})
+      }
+
+      await loadCampaigns()
+      setNotice(editingId ? 'تغییرات کمپین در دیتابیس مرکزی ذخیره شد.' : 'کمپین و فایل تبلیغ در فضای مرکزی ذخیره شد؛ برای همه کاربران قابل استفاده است.')
       setIsFormOpen(false)
       setEditingId(null)
       setForm(EMPTY_FORM)
+      return saved
     } catch (error) {
+      if (uploadedPath) await supabase.removeAdVideo(uploadedPath).catch(() => {})
       setNotice(error?.message || 'ذخیره کمپین انجام نشد.')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -190,7 +234,7 @@ function AdminAds() {
       placement: campaign.placement,
       skipAfter: campaign.skipAfter,
       videoUrl: campaign.videoUrl,
-      videoFile: campaign.videoBlob,
+      videoFile: null,
       videoName: campaign.videoName,
       fileSize: campaign.fileSize,
       durationSeconds: campaign.durationSeconds,
@@ -206,33 +250,78 @@ function AdminAds() {
     if (!currentCampaign) return
     const nextStatus = currentCampaign.status === 'active' ? 'draft' : 'active'
     try {
-      await updatePreviewAdCampaignStatus(id, nextStatus)
-      setCampaigns((current) => current.map((campaign) => campaign.id === id
-        ? { ...campaign, status: nextStatus }
-        : campaign))
+      await supabase.updateAdCampaignStatus(id, nextStatus)
+      await loadCampaigns()
       setNotice(nextStatus === 'active'
-        ? 'کمپین فعال شد؛ پیش از ویدیوهای آموزشی همین Preview نمایش داده می‌شود.'
-        : 'کمپین متوقف شد.')
+        ? 'کمپین فعال شد و برای همه بازدیدکنندگان نمایش داده می‌شود.'
+        : 'کمپین در دیتابیس مرکزی متوقف شد.')
     } catch (error) {
       setNotice(error?.message || 'تغییر وضعیت کمپین انجام نشد.')
     }
   }
 
-  async function deleteCampaign(id) {
-    const confirmed = window.confirm('این کمپین از فضای Preview همین مرورگر حذف شود؟')
+  async function deleteCampaign(campaign) {
+    const confirmed = window.confirm('این کمپین و فایل ویدیویی آن از فضای مرکزی حذف شود؟')
     if (!confirmed) return
     try {
-      await removePreviewAdCampaign(id)
-      setCampaigns((current) => current.filter((campaign) => campaign.id !== id))
-      if (editingId === id) {
+      await supabase.deleteAdCampaign(campaign.id)
+      await loadCampaigns()
+      if (editingId === campaign.id) {
         setEditingId(null)
         setIsFormOpen(false)
         setForm(EMPTY_FORM)
       }
-      setNotice('کمپین از فضای Preview حذف شد.')
+      setNotice('کمپین از دیتابیس و فایل آن از Storage حذف شد.')
     } catch (error) {
       setNotice(error?.message || 'حذف کمپین انجام نشد.')
     }
+  }
+
+  async function importLegacyCampaigns() {
+    const pending = legacyCampaigns.filter((campaign) => !campaign.migratedToId && campaign.videoBlob instanceof Blob)
+    if (!pending.length) return
+    setMigrating(true)
+    let imported = 0
+    const errors = []
+
+    for (const legacy of pending) {
+      let uploadedPath = ''
+      try {
+        const uploaded = await supabase.uploadAdVideo(legacy.videoBlob)
+        uploadedPath = uploaded.path
+        const saved = await supabase.saveAdCampaign({
+          campaign_name: String(legacy.campaignName || 'کمپین منتقل‌شده').slice(0, 80),
+          advertiser_name: String(legacy.advertiserName || 'تبلیغ‌دهنده').slice(0, 80),
+          advertiser_type: legacy.advertiserType === 'prop' ? 'prop' : 'broker',
+          destination_url: legacy.destinationUrl,
+          placement: 'all',
+          skip_after: ['5', '10', '15', 'never'].includes(String(legacy.skipAfter)) ? String(legacy.skipAfter) : '5',
+          video_path: uploaded.path,
+          video_name: legacy.videoName || 'legacy-ad-video',
+          file_size: Number(legacy.fileSize || legacy.videoBlob.size || 1),
+          duration_seconds: Math.max(0, Math.round(Number(legacy.durationSeconds || 0))),
+          status: legacy.status === 'active' ? 'active' : 'draft',
+        })
+        await savePreviewAdCampaign({ ...legacy, migratedToId: saved.id })
+        imported += 1
+      } catch (error) {
+        if (uploadedPath) await supabase.removeAdVideo(uploadedPath).catch(() => {})
+        errors.push(error?.message || 'انتقال یک کمپین انجام نشد.')
+      }
+    }
+
+    try {
+      const remaining = await listPreviewAdCampaigns()
+      setLegacyCampaigns((remaining || []).filter((item) => !item.migratedToId && item.videoBlob instanceof Blob))
+      await loadCampaigns()
+    } catch {
+      // The transferred records already exist centrally; a local refresh is non-critical.
+    }
+
+    setNotice(errors.length
+      ? `${formatNumber(imported)} کمپین منتقل شد؛ ${formatNumber(errors.length)} مورد ناموفق بود: ${errors[0]}`
+      : `${formatNumber(imported)} کمپین و فایل‌های تبلیغ آن به دیتابیس مرکزی منتقل شد.`)
+    setMigrating(false)
   }
 
   function closeForm() {
@@ -249,15 +338,27 @@ function AdminAds() {
           <h2>مدیریت تبلیغات ویدیویی</h2>
           <p>کمپین‌های تبلیغاتی بروکرها و پراپ‌فرم‌ها را برای نمایش پیش از ویدیوهای آموزشی مدیریت کن.</p>
         </div>
-        <span className="ads-preview-badge">حالت پیش‌نمایش</span>
+        <span className="ads-preview-badge">ذخیره‌سازی مرکزی</span>
       </div>
 
       <div className="ads-notice" role="note">
         <LuInfo aria-hidden="true" />
         <span>
-          این نسخه مخصوص Preview است. کمپین و فایل تبلیغ در IndexedDB همین مرورگر نگهداری می‌شوند و فقط روی همین مرورگر قبل از ویدیوهای آموزشی پخش خواهند شد؛ هنوز در دیتابیس مرکزی یا برای سایر کاربران ذخیره نمی‌شوند.
+          کمپین‌ها و فایل‌های تبلیغ در Supabase ذخیره می‌شوند. بعد از فعال‌سازی، تبلیغ روی همه دستگاه‌ها و برای تمام بازدیدکنندگان ویدیوهای آموزشی قابل نمایش است.
         </span>
       </div>
+
+      {legacyCampaigns.length > 0 && (
+        <div className="ads-legacy-notice">
+          <div>
+            <strong>{formatNumber(legacyCampaigns.length)} کمپین قدیمی در حافظه Preview پیدا شد.</strong>
+            <p>برای انتقال همان کمپین‌ها و فایل‌های قبلی به دیتابیس مشترک، این دکمه را یک‌بار بزن.</p>
+          </div>
+          <button type="button" className="ads-primary-button" disabled={migrating} onClick={importLegacyCampaigns}>
+            <LuCloudUpload aria-hidden="true" /> {migrating ? 'در حال انتقال...' : 'انتقال کمپین‌های قبلی'}
+          </button>
+        </div>
+      )}
 
       <div className="ads-stats">
         <article className="ads-stat-card">
@@ -266,7 +367,7 @@ function AdminAds() {
         </article>
         <article className="ads-stat-card is-active">
           <span className="ads-stat-icon"><LuPlay aria-hidden="true" /></span>
-          <div><small>فعال در پیش‌نمایش</small><strong>{formatNumber(activeCount)}</strong></div>
+          <div><small>کمپین‌های فعال برای همه</small><strong>{formatNumber(activeCount)}</strong></div>
         </article>
         <article className="ads-stat-card is-draft">
           <span className="ads-stat-icon"><LuPause aria-hidden="true" /></span>
@@ -274,7 +375,7 @@ function AdminAds() {
         </article>
         <article className="ads-stat-card">
           <span className="ads-stat-icon"><LuEye aria-hidden="true" /></span>
-          <div><small>شروع پخش تبلیغ</small><strong>{formatNumber(campaigns.reduce((sum, item) => sum + Number(item.metrics?.impressions || 0), 0))}</strong></div>
+          <div><small>شروع پخش در همه دستگاه‌ها</small><strong>{formatNumber(totalImpressions)}</strong></div>
         </article>
       </div>
 
@@ -282,7 +383,7 @@ function AdminAds() {
         <div className="ads-toolbar">
           <div>
             <h3>کمپین‌ها</h3>
-            <p>مدیریت تبلیغ‌هایی که قرار است پیش از پخش آموزش نمایش داده شوند.</p>
+            <p>اطلاعات و فایل‌ها از دیتابیس مرکزی خوانده می‌شوند.</p>
           </div>
           <button type="button" className="ads-primary-button" onClick={openNewCampaign}>
             <LuPlus aria-hidden="true" /> افزودن کمپین
@@ -313,12 +414,12 @@ function AdminAds() {
         )}
 
         {loading ? (
-          <div className="ads-empty"><strong>در حال خواندن کمپین‌های ذخیره‌شده...</strong></div>
+          <div className="ads-empty"><strong>در حال خواندن کمپین‌های مرکزی...</strong></div>
         ) : visibleCampaigns.length === 0 ? (
           <div className="ads-empty">
             <span><LuMegaphone aria-hidden="true" /></span>
             <strong>{campaigns.length === 0 ? 'هنوز کمپینی ثبت نشده است' : 'کمپینی در این فیلتر وجود ندارد'}</strong>
-            <p>{campaigns.length === 0 ? 'اولین تبلیغ بروکر یا پراپ‌فرم را اضافه کن تا پیش‌نمایش آن را در این فهرست ببینی.' : 'فیلتر دیگری را انتخاب کن یا یک کمپین جدید بساز.'}</p>
+            <p>{campaigns.length === 0 ? 'اولین تبلیغ بروکر یا پراپ‌فرم را اضافه کن تا بعد از فعال‌سازی برای همه کاربران نمایش داده شود.' : 'فیلتر دیگری را انتخاب کن یا یک کمپین جدید بساز.'}</p>
             {campaigns.length === 0 && <button type="button" className="ads-secondary-button" onClick={openNewCampaign}><LuPlus aria-hidden="true" /> ساخت اولین کمپین</button>}
           </div>
         ) : (
@@ -331,7 +432,7 @@ function AdminAds() {
                     <div className="ads-campaign-title-row">
                       <strong>{campaign.campaignName}</strong>
                       <span className={'ads-status ' + campaign.status}>
-                        {campaign.status === 'active' ? 'فعال' : 'پیش‌نویس'}
+                        {campaign.status === 'active' ? 'فعال برای همه' : 'پیش‌نویس'}
                       </span>
                     </div>
                     <span>{campaign.advertiserName} · {campaign.advertiserType === 'broker' ? 'بروکر' : 'پراپ‌فرم'}</span>
@@ -350,7 +451,7 @@ function AdminAds() {
                     {campaign.status === 'active' ? <LuPause aria-hidden="true" /> : <LuPlay aria-hidden="true" />}
                     {campaign.status === 'active' ? 'توقف' : 'فعال‌سازی'}
                   </button>
-                  <button type="button" className="is-delete" onClick={() => deleteCampaign(campaign.id)} aria-label={'حذف ' + campaign.campaignName}><LuTrash2 aria-hidden="true" /> حذف</button>
+                  <button type="button" className="is-delete" onClick={() => deleteCampaign(campaign)} aria-label={'حذف ' + campaign.campaignName}><LuTrash2 aria-hidden="true" /> حذف</button>
                 </div>
               </article>
             ))}
@@ -363,7 +464,7 @@ function AdminAds() {
           <div className="ads-toolbar">
             <div>
               <h3>{editingId ? 'ویرایش کمپین' : 'افزودن کمپین جدید'}</h3>
-              <p>مشخصات تبلیغ و فایل ویدیویی آن را وارد کن.</p>
+              <p>مشخصات و فایل تبلیغ در فضای مرکزی ذخیره می‌شوند.</p>
             </div>
             <button type="button" className="ads-close-button" onClick={closeForm} aria-label="بستن فرم"><LuX aria-hidden="true" /></button>
           </div>
@@ -411,7 +512,7 @@ function AdminAds() {
                   <input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={handleVideoChange} required={!form.videoUrl} />
                   <span><LuVideo aria-hidden="true" /> انتخاب فایل ویدیویی</span>
                 </span>
-                <small>{form.videoName ? form.videoName + ' · ' + formatFileSize(form.fileSize) : 'MP4، WebM یا MOV'}</small>
+                <small>{form.videoName ? form.videoName + ' · ' + formatFileSize(form.fileSize) : 'MP4، WebM یا MOV · حداکثر ۵۰ مگابایت'}</small>
               </label>
             </div>
 
@@ -423,22 +524,24 @@ function AdminAds() {
                   controls
                   preload="metadata"
                   onLoadedMetadata={(event) => {
-                    const duration = Number(event.currentTarget.duration)
-                    if (Number.isFinite(duration)) setForm((current) => ({ ...current, durationSeconds: duration }))
+                    const value = Number(event.currentTarget.duration)
+                    if (Number.isFinite(value)) setForm((current) => ({ ...current, durationSeconds: value }))
                   }}
                 />
-                <small>این فایل در فضای محلی Preview ذخیره می‌شود تا بعد از Refresh هم قابل پخش باشد؛ به سرور مرکزی ارسال نمی‌شود.</small>
+                <small>{form.videoFile ? 'پس از ذخیره، این فایل در Supabase Storage آپلود و بین همه کاربران مشترک می‌شود.' : 'فایل فعلی از فضای مرکزی بارگذاری شده است.'}</small>
               </div>
             )}
 
             <div className="ads-form-note">
               <LuShieldCheck aria-hidden="true" />
-              <span>کمپین جدید ابتدا پیش‌نویس است؛ پس از فعال‌سازی، قبل از پلیر آپارات نمایش داده می‌شود.</span>
+              <span>کمپین جدید ابتدا پیش‌نویس است. پس از فعال‌سازی، تبلیغ به‌صورت سراسری پیش از پلیر آپارات نمایش داده می‌شود.</span>
             </div>
 
             <div className="ads-form-actions">
-              <button type="button" className="ads-secondary-button" onClick={closeForm}>انصراف</button>
-              <button type="submit" className="ads-primary-button"><LuPlus aria-hidden="true" /> {editingId ? 'ذخیره تغییرات' : 'ثبت کمپین'}</button>
+              <button type="button" className="ads-secondary-button" onClick={closeForm} disabled={saving}>انصراف</button>
+              <button type="submit" className="ads-primary-button" disabled={saving}>
+                <LuPlus aria-hidden="true" /> {saving ? 'در حال ذخیره...' : editingId ? 'ذخیره تغییرات' : 'ثبت کمپین'}
+              </button>
             </div>
           </form>
         </section>
@@ -446,7 +549,7 @@ function AdminAds() {
 
       <div className="ads-footer-note">
         <LuInfo aria-hidden="true" />
-        <span>پخش Pre-roll قبل از پلیر آپارات فعال است. آمار فعلی فقط در IndexedDB همین مرورگر ثبت می‌شود؛ اتصال VAST و گزارش مرکزی در مرحله بعد انجام می‌شود.</span>
+        <span>فایل تبلیغ از Storage عمومی پخش می‌شود؛ مدیریت آپلود و حذف فقط برای ادمین مجاز است. آمار پخش، تکمیل، ردکردن و کلیک در دیتابیس مرکزی ثبت می‌شود.</span>
       </div>
     </section>
   )

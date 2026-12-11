@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { getVideoById, getAparatEmbedUrl, getPlaylistForVideo, videos } from '../data/videos'
+import { getVideoById, getPlaylistForVideo, videos } from '../data/videos'
 import { supabase, userAuth, userLearning } from '../lib/supabase'
 import NotFound from './NotFound'
 import { setPageSeo } from '../lib/seo'

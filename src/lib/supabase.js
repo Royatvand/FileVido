@@ -634,12 +634,18 @@ export const supabase = {
     let session = null
     try { session = await getValidSession() } catch { /* بازدیدکننده ناشناس می‌تواند کمپین فعال را بخواند */ }
     const rows = await request(
-      '/rest/v1/ad_campaigns?select=id,campaign_name,advertiser_name,destination_url,skip_after,video_path,video_name&status=eq.active&placement=eq.all&order=created_at.asc&limit=1',
+      '/rest/v1/ad_campaigns?select=id,campaign_name,advertiser_name,destination_url,skip_after,video_path,video_name&status=eq.active&placement=eq.all&order=created_at.asc&limit=1000',
       {},
       session?.access_token,
     )
-    const campaign = rows?.[0]
-    return campaign ? { ...campaign, video_url: this.getAdVideoPublicUrl(campaign.video_path) } : null
+    if (!rows?.length) return null
+
+    // More than one campaign may be active; randomize delivery so the oldest
+    // campaign does not monopolize every pre-roll impression.
+    const campaign = rows.length === 1
+      ? rows[0]
+      : rows[Math.floor(Math.random() * rows.length)]
+    return { ...campaign, video_url: this.getAdVideoPublicUrl(campaign.video_path) }
   },
   getAdVideoPublicUrl(path) {
     if (!path || !SUPABASE_URL) return ''

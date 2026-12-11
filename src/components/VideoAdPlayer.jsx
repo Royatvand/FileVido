@@ -18,7 +18,6 @@ function VideoAdPlayer({ video }) {
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const [canSkip, setCanSkip] = useState(false)
-  const [loadError, setLoadError] = useState(false)
   const videoRef = useRef(null)
   const impressionRecorded = useRef(false)
 
@@ -32,7 +31,6 @@ function VideoAdPlayer({ video }) {
     setCurrentTime(0)
     setDuration(0)
     setCanSkip(false)
-    setLoadError(false)
 
     getActivePreviewAdCampaign()
       .then((activeCampaign) => {
@@ -80,7 +78,6 @@ function VideoAdPlayer({ video }) {
   }
 
   function handleAdError() {
-    setLoadError(true)
     setPhase('content')
   }
 

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import {
   LuCircleCheck,
   LuExternalLink,
-  LuFileVideo,
+  LuVideo,
   LuInfo,
   LuSave,
   LuShieldCheck,
@@ -82,7 +82,7 @@ function AdminApiVideoPreview() {
 
       <div className="admin-api-video-source">
         <div className="admin-api-video-source-heading">
-          <div className="admin-api-video-source-icon"><LuFileVideo aria-hidden="true" /></div>
+          <div className="admin-api-video-source-icon"><LuVideo aria-hidden="true" /></div>
           <div>
             <strong>کتابخانه ویدیوی api.video</strong>
             <small>یک ویدیوی آزمایشی که قبلاً در Sandbox آپلود شده است</small>

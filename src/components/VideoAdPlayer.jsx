@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { LuExternalLink, LuMegaphone, LuSkipForward, LuVolume2 } from 'react-icons/lu'
+import { supabase } from '../lib/supabase'
 import { getAparatEmbedUrl } from '../data/videos'
-import { getActivePreviewAdCampaign, recordPreviewAdMetric } from '../lib/adsPreviewStore'
 import './VideoAdPlayer.css'
 
 function formatTime(seconds) {
@@ -14,54 +14,59 @@ function formatTime(seconds) {
 function VideoAdPlayer({ video }) {
   const [phase, setPhase] = useState('loading')
   const [campaign, setCampaign] = useState(null)
-  const [mediaUrl, setMediaUrl] = useState('')
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const [canSkip, setCanSkip] = useState(false)
-  const videoRef = useRef(null)
   const impressionRecorded = useRef(false)
+  const visitorId = useRef('')
+
+  if (!visitorId.current) visitorId.current = crypto.randomUUID()
 
   useEffect(() => {
     let active = true
-    let objectUrl = ''
     impressionRecorded.current = false
     setPhase('loading')
     setCampaign(null)
-    setMediaUrl('')
     setCurrentTime(0)
     setDuration(0)
     setCanSkip(false)
 
-    getActivePreviewAdCampaign()
+    supabase.getActiveAdCampaign()
       .then((activeCampaign) => {
         if (!active) return
-        if (!activeCampaign?.videoBlob) {
+        if (!activeCampaign?.video_url) {
           setPhase('content')
           return
         }
-        objectUrl = URL.createObjectURL(activeCampaign.videoBlob)
-        setCampaign(activeCampaign)
-        setMediaUrl(objectUrl)
+        setCampaign({
+          ...activeCampaign,
+          campaignName: activeCampaign.campaign_name,
+          advertiserName: activeCampaign.advertiser_name,
+          destinationUrl: activeCampaign.destination_url,
+          skipAfter: activeCampaign.skip_after,
+        })
         setPhase('ad')
       })
       .catch(() => {
         if (active) setPhase('content')
       })
 
-    return () => {
-      active = false
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
-    }
+    return () => { active = false }
   }, [video?.id])
 
-  function recordImpression() {
-    if (!campaign?.id || impressionRecorded.current) return
-    impressionRecorded.current = true
-    recordPreviewAdMetric(campaign.id, 'impressions').catch(() => {})
+  function recordMetric(eventType) {
+    if (!campaign?.id) return
+    supabase.recordAdCampaignEvent(campaign.id, eventType, visitorId.current).catch(() => {})
   }
 
-  function showMainVideo(metric) {
-    if (metric && campaign?.id) recordPreviewAdMetric(campaign.id, metric).catch(() => {})
+  function recordImpression() {
+    if (impressionRecorded.current) return
+    impressionRecorded.current = true
+    recordMetric('impression')
+  }
+
+  function showMainVideo(eventType) {
+    if (eventType) recordMetric(eventType)
     setPhase('content')
   }
 
@@ -90,7 +95,7 @@ function VideoAdPlayer({ video }) {
     )
   }
 
-  if (phase === 'content' || !campaign || !mediaUrl) {
+  if (phase === 'content' || !campaign || !campaign.video_url) {
     return (
       <div className="player-frame">
         <iframe
@@ -110,8 +115,7 @@ function VideoAdPlayer({ video }) {
   return (
     <div className="player-frame video-ad-frame" dir="rtl">
       <video
-        ref={videoRef}
-        src={mediaUrl}
+        src={campaign.video_url}
         autoPlay
         muted
         playsInline
@@ -133,14 +137,14 @@ function VideoAdPlayer({ video }) {
       <div className="video-ad-bottomline">
         <div className="video-ad-copy">
           <strong>{campaign.campaignName}</strong>
-          <span>پیش از شروع ویدیوی آموزشی</span>
+          <span>این تبلیغ پیش از شروع ویدیوی آموزشی برای همه کاربران نمایش داده می‌شود.</span>
         </div>
         <div className="video-ad-actions">
           <a
             href={campaign.destinationUrl}
             target="_blank"
             rel="noreferrer"
-            onClick={() => recordPreviewAdMetric(campaign.id, 'clicks').catch(() => {})}
+            onClick={() => recordMetric('click')}
           >
             مشاهده پیشنهاد <LuExternalLink aria-hidden="true" />
           </a>
@@ -163,6 +167,5 @@ function VideoAdPlayer({ video }) {
     </div>
   )
 }
-
 
 export default VideoAdPlayer

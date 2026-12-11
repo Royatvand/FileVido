@@ -15,6 +15,12 @@ import {
   LuVideo,
   LuX,
 } from 'react-icons/lu'
+import {
+  listPreviewAdCampaigns,
+  savePreviewAdCampaign,
+  updatePreviewAdCampaignStatus,
+  removePreviewAdCampaign,
+} from '../lib/adsPreviewStore'
 import './AdminAds.css'
 
 const EMPTY_FORM = {
@@ -25,6 +31,7 @@ const EMPTY_FORM = {
   placement: 'all',
   skipAfter: '5',
   videoUrl: '',
+  videoFile: null,
   videoName: '',
   fileSize: 0,
   durationSeconds: 0,
@@ -61,7 +68,29 @@ function AdminAds() {
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [filter, setFilter] = useState('all')
   const [notice, setNotice] = useState('')
+  const [loading, setLoading] = useState(true)
   const previewUrls = useRef(new Set())
+
+  useEffect(() => {
+    let active = true
+    listPreviewAdCampaigns()
+      .then((rows) => {
+        if (!active) return
+        const hydrated = (rows || []).map((campaign) => {
+          const videoUrl = campaign.videoBlob ? URL.createObjectURL(campaign.videoBlob) : ''
+          if (videoUrl) previewUrls.current.add(videoUrl)
+          return { ...campaign, videoUrl }
+        })
+        setCampaigns(hydrated)
+      })
+      .catch((error) => {
+        if (active) setNotice(error?.message || 'خواندن کمپین‌های ذخیره‌شده انجام نشد.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => { active = false }
+  }, [])
 
   useEffect(() => () => {
     previewUrls.current.forEach((url) => URL.revokeObjectURL(url))
@@ -92,13 +121,14 @@ function AdminAds() {
     setForm((current) => ({
       ...current,
       videoUrl: previewUrl,
+      videoFile: file,
       videoName: file.name,
       fileSize: file.size,
       durationSeconds: 0,
     }))
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
 
     let destination
@@ -110,23 +140,45 @@ function AdminAds() {
       return
     }
 
-    const campaign = {
-      ...form,
-      campaignName: form.campaignName.trim(),
-      advertiserName: form.advertiserName.trim(),
-      destinationUrl: destination.toString(),
-      id: editingId || 'preview-' + Date.now(),
-      status: editingId ? campaigns.find((item) => item.id === editingId)?.status || 'draft' : 'draft',
-      updatedAt: new Date().toISOString(),
+    const previousCampaign = editingId ? campaigns.find((item) => item.id === editingId) : null
+    const videoBlob = form.videoFile || previousCampaign?.videoBlob
+    if (!(videoBlob instanceof Blob)) {
+      setNotice('برای کمپین یک فایل ویدیویی انتخاب کن.')
+      return
     }
 
-    setCampaigns((current) => editingId
-      ? current.map((item) => item.id === editingId ? campaign : item)
-      : [campaign, ...current])
-    setNotice(editingId ? 'تغییرات کمپین در پیش‌نمایش ذخیره شد.' : 'کمپین به فهرست پیش‌نمایش اضافه شد و در وضعیت پیش‌نویس قرار گرفت.')
-    setIsFormOpen(false)
-    setEditingId(null)
-    setForm(EMPTY_FORM)
+    const now = new Date().toISOString()
+    const campaignRecord = {
+      id: editingId || 'preview-' + Date.now(),
+      campaignName: form.campaignName.trim(),
+      advertiserName: form.advertiserName.trim(),
+      advertiserType: form.advertiserType,
+      destinationUrl: destination.toString(),
+      placement: form.placement,
+      skipAfter: form.skipAfter,
+      videoName: form.videoName,
+      fileSize: form.fileSize,
+      durationSeconds: form.durationSeconds,
+      videoBlob,
+      status: previousCampaign?.status || 'draft',
+      metrics: previousCampaign?.metrics || { impressions: 0, completed: 0, skipped: 0, clicks: 0 },
+      createdAt: previousCampaign?.createdAt || now,
+      updatedAt: now,
+    }
+
+    try {
+      await savePreviewAdCampaign(campaignRecord)
+      const campaign = { ...campaignRecord, videoUrl: form.videoUrl || previousCampaign?.videoUrl || '' }
+      setCampaigns((current) => editingId
+        ? current.map((item) => item.id === editingId ? campaign : item)
+        : [campaign, ...current])
+      setNotice(editingId ? 'تغییرات کمپین در فضای Preview همین مرورگر ذخیره شد.' : 'کمپین ذخیره شد و در وضعیت پیش‌نویس قرار گرفت.')
+      setIsFormOpen(false)
+      setEditingId(null)
+      setForm(EMPTY_FORM)
+    } catch (error) {
+      setNotice(error?.message || 'ذخیره کمپین انجام نشد.')
+    }
   }
 
   function editCampaign(campaign) {
@@ -138,6 +190,7 @@ function AdminAds() {
       placement: campaign.placement,
       skipAfter: campaign.skipAfter,
       videoUrl: campaign.videoUrl,
+      videoFile: campaign.videoBlob,
       videoName: campaign.videoName,
       fileSize: campaign.fileSize,
       durationSeconds: campaign.durationSeconds,
@@ -148,24 +201,38 @@ function AdminAds() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  function toggleCampaign(id) {
-    setCampaigns((current) => current.map((campaign) => {
-      if (campaign.id !== id) return campaign
-      return { ...campaign, status: campaign.status === 'active' ? 'draft' : 'active' }
-    }))
-    setNotice('وضعیت کمپین در پیش‌نمایش تغییر کرد؛ هنوز روی پلیر سایت اثری ندارد.')
+  async function toggleCampaign(id) {
+    const currentCampaign = campaigns.find((campaign) => campaign.id === id)
+    if (!currentCampaign) return
+    const nextStatus = currentCampaign.status === 'active' ? 'draft' : 'active'
+    try {
+      await updatePreviewAdCampaignStatus(id, nextStatus)
+      setCampaigns((current) => current.map((campaign) => campaign.id === id
+        ? { ...campaign, status: nextStatus }
+        : campaign))
+      setNotice(nextStatus === 'active'
+        ? 'کمپین فعال شد؛ پیش از ویدیوهای آموزشی همین Preview نمایش داده می‌شود.'
+        : 'کمپین متوقف شد.')
+    } catch (error) {
+      setNotice(error?.message || 'تغییر وضعیت کمپین انجام نشد.')
+    }
   }
 
-  function deleteCampaign(id) {
-    const confirmed = window.confirm('این کمپین از فهرست پیش‌نمایش حذف شود؟')
+  async function deleteCampaign(id) {
+    const confirmed = window.confirm('این کمپین از فضای Preview همین مرورگر حذف شود؟')
     if (!confirmed) return
-    setCampaigns((current) => current.filter((campaign) => campaign.id !== id))
-    if (editingId === id) {
-      setEditingId(null)
-      setIsFormOpen(false)
-      setForm(EMPTY_FORM)
+    try {
+      await removePreviewAdCampaign(id)
+      setCampaigns((current) => current.filter((campaign) => campaign.id !== id))
+      if (editingId === id) {
+        setEditingId(null)
+        setIsFormOpen(false)
+        setForm(EMPTY_FORM)
+      }
+      setNotice('کمپین از فضای Preview حذف شد.')
+    } catch (error) {
+      setNotice(error?.message || 'حذف کمپین انجام نشد.')
     }
-    setNotice('کمپین از فهرست پیش‌نمایش حذف شد.')
   }
 
   function closeForm() {
@@ -188,7 +255,7 @@ function AdminAds() {
       <div className="ads-notice" role="note">
         <LuInfo aria-hidden="true" />
         <span>
-          این بخش فعلاً نمایشی است. کمپین‌ها فقط تا وقتی این صفحه باز است در حافظه مرورگر می‌مانند؛ فایل ویدیویی آپلود سرور نمی‌شود و فعال‌کردن کمپین هنوز تبلیغی در پلیر نمایش نمی‌دهد.
+          این نسخه مخصوص Preview است. کمپین و فایل تبلیغ در IndexedDB همین مرورگر نگهداری می‌شوند و فقط روی همین مرورگر قبل از ویدیوهای آموزشی پخش خواهند شد؛ هنوز در دیتابیس مرکزی یا برای سایر کاربران ذخیره نمی‌شوند.
         </span>
       </div>
 
@@ -204,6 +271,10 @@ function AdminAds() {
         <article className="ads-stat-card is-draft">
           <span className="ads-stat-icon"><LuPause aria-hidden="true" /></span>
           <div><small>پیش‌نویس</small><strong>{formatNumber(draftCount)}</strong></div>
+        </article>
+        <article className="ads-stat-card">
+          <span className="ads-stat-icon"><LuEye aria-hidden="true" /></span>
+          <div><small>شروع پخش تبلیغ</small><strong>{formatNumber(campaigns.reduce((sum, item) => sum + Number(item.metrics?.impressions || 0), 0))}</strong></div>
         </article>
       </div>
 
@@ -241,7 +312,9 @@ function AdminAds() {
           </div>
         )}
 
-        {visibleCampaigns.length === 0 ? (
+        {loading ? (
+          <div className="ads-empty"><strong>در حال خواندن کمپین‌های ذخیره‌شده...</strong></div>
+        ) : visibleCampaigns.length === 0 ? (
           <div className="ads-empty">
             <span><LuMegaphone aria-hidden="true" /></span>
             <strong>{campaigns.length === 0 ? 'هنوز کمپینی ثبت نشده است' : 'کمپینی در این فیلتر وجود ندارد'}</strong>
@@ -263,6 +336,7 @@ function AdminAds() {
                     </div>
                     <span>{campaign.advertiserName} · {campaign.advertiserType === 'broker' ? 'بروکر' : 'پراپ‌فرم'}</span>
                     <small>{campaign.videoName} · {formatDuration(campaign.durationSeconds)} · {formatFileSize(campaign.fileSize)}</small>
+                    <small>شروع: {formatNumber(campaign.metrics?.impressions)} · تکمیل: {formatNumber(campaign.metrics?.completed)} · ردشده: {formatNumber(campaign.metrics?.skipped)} · کلیک: {formatNumber(campaign.metrics?.clicks)}</small>
                   </div>
                 </div>
                 <div className="ads-campaign-meta">
@@ -319,7 +393,7 @@ function AdminAds() {
                 محل نمایش
                 <select name="placement" value={form.placement} onChange={updateField}>
                   <option value="all">تمام ویدیوهای آموزشی</option>
-                  <option value="selected">ویدیوهای منتخب (تنظیم در مرحله اتصال)</option>
+                  <option value="selected" disabled>ویدیوهای منتخب (در نسخه بعدی)</option>
                 </select>
               </label>
               <label>
@@ -353,13 +427,13 @@ function AdminAds() {
                     if (Number.isFinite(duration)) setForm((current) => ({ ...current, durationSeconds: duration }))
                   }}
                 />
-                <small>این فایل فقط از حافظه موقت مرورگر پخش می‌شود و هنوز به سرور ارسال نشده است.</small>
+                <small>این فایل در فضای محلی Preview ذخیره می‌شود تا بعد از Refresh هم قابل پخش باشد؛ به سرور مرکزی ارسال نمی‌شود.</small>
               </div>
             )}
 
             <div className="ads-form-note">
               <LuShieldCheck aria-hidden="true" />
-              <span>کمپین جدید ابتدا به‌صورت پیش‌نویس ساخته می‌شود. فعال‌کردن آن در این نسخه فقط وضعیت نمایشی را تغییر می‌دهد.</span>
+              <span>کمپین جدید ابتدا پیش‌نویس است؛ پس از فعال‌سازی، قبل از پلیر آپارات نمایش داده می‌شود.</span>
             </div>
 
             <div className="ads-form-actions">
@@ -372,7 +446,7 @@ function AdminAds() {
 
       <div className="ads-footer-note">
         <LuInfo aria-hidden="true" />
-        <span>اتصال به VAST، نمایش قبل از پلیر، شمارش نمایش و تکمیل تبلیغ و گزارش عملکرد در مرحله فنی بعدی انجام می‌شود.</span>
+        <span>پخش Pre-roll قبل از پلیر آپارات فعال است. آمار فعلی فقط در IndexedDB همین مرورگر ثبت می‌شود؛ اتصال VAST و گزارش مرکزی در مرحله بعد انجام می‌شود.</span>
       </div>
     </section>
   )

@@ -1,0 +1,145 @@
+.video-ad-loading {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  min-height: 260px;
+  color: #a9b8af;
+  background: #070b09;
+  font-size: 12px;
+}
+.video-ad-spinner {
+  width: 25px;
+  height: 25px;
+  border: 2px solid #ffffff20;
+  border-top-color: #8cf2b1;
+  border-radius: 50%;
+  animation: video-ad-spin .8s linear infinite;
+}
+@keyframes video-ad-spin { to { transform: rotate(360deg); } }
+.video-ad-frame {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  aspect-ratio: 16 / 9;
+  min-height: 0;
+  background: #030504;
+  color: #fff;
+}
+.video-ad-frame video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+.video-ad-topline, .video-ad-bottomline {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 15px;
+  background: linear-gradient(180deg, #000c, transparent);
+  pointer-events: none;
+}
+.video-ad-topline {
+  top: 0;
+  color: #e6eee8;
+  font-size: 10px;
+}
+.video-ad-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 1px solid #ffffff35;
+  border-radius: 6px;
+  background: #0b100dcc;
+  font-weight: 700;
+}
+.video-ad-label svg { width: 13px; height: 13px; color: #8cf2b1; }
+.video-ad-bottomline {
+  bottom: 13px;
+  align-items: flex-end;
+  background: linear-gradient(0deg, #000e, transparent);
+  pointer-events: auto;
+}
+.video-ad-copy { display: grid; gap: 4px; min-width: 0; }
+.video-ad-copy strong {
+  overflow: hidden;
+  color: #fff;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.video-ad-copy span { color: #ccd5cf; font-size: 10px; }
+.video-ad-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.video-ad-actions a, .video-ad-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid #ffffff44;
+  border-radius: 7px;
+  color: #fff;
+  background: #101713e8;
+  font: 700 10px var(--cm-font, sans-serif);
+  text-decoration: none;
+  cursor: pointer;
+}
+.video-ad-actions a {
+  border-color: #8cf2b1;
+  color: #08120b;
+  background: #8cf2b1;
+}
+.video-ad-actions svg { width: 13px; height: 13px; }
+.video-ad-actions button:disabled { opacity: .8; cursor: default; }
+.video-ad-progress {
+  position: absolute;
+  z-index: 3;
+  bottom: 0;
+  inset-inline: 0;
+  height: 3px;
+  background: #ffffff30;
+}
+.video-ad-progress span {
+  display: block;
+  height: 100%;
+  background: #8cf2b1;
+  transition: width .15s linear;
+}
+.video-ad-timer {
+  position: absolute;
+  z-index: 2;
+  bottom: 53px;
+  inset-inline-start: 14px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #e7eee9;
+  font-size: 9px;
+  text-shadow: 0 1px 3px #000;
+  pointer-events: none;
+}
+.video-ad-timer span { display: inline-flex; align-items: center; gap: 4px; opacity: .85; }
+.video-ad-timer svg { width: 12px; height: 12px; }
+.video-ad-error {
+  position: absolute;
+  inset: auto 10px 10px;
+  z-index: 5;
+  color: #fff;
+  font-size: 10px;
+}
+
+@media (max-width: 560px) {
+  .video-ad-bottomline { align-items: flex-start; flex-direction: column; bottom: 8px; }
+  .video-ad-actions { width: 100%; }
+  .video-ad-actions a, .video-ad-actions button { min-height: 30px; padding: 0 8px; font-size: 9px; }
+  .video-ad-timer { bottom: 82px; flex-direction: column; align-items: flex-start; gap: 3px; }
+  .video-ad-topline { padding: 9px 10px; }
+}

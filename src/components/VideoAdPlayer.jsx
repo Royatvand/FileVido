@@ -160,7 +160,6 @@ function VideoAdPlayer({ video }) {
         {duration > 0 ? 'زمان باقی‌مانده: ' + formatTime(remaining) : 'در حال پخش تبلیغ'}
         <span><LuVolume2 aria-hidden="true" /> برای شنیدن صدا، صدای پلیر را روشن کن.</span>
       </div>
-      {loadError && <span className="video-ad-error">پخش تبلیغ ممکن نشد؛ ویدیوی آموزشی نمایش داده می‌شود.</span>}
     </div>
   )
 }

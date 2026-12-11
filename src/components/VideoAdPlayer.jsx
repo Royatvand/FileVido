@@ -18,18 +18,11 @@ function VideoAdPlayer({ video }) {
   const [duration, setDuration] = useState(0)
   const [canSkip, setCanSkip] = useState(false)
   const impressionRecorded = useRef(false)
-  const visitorId = useRef('')
-
-  if (!visitorId.current) visitorId.current = crypto.randomUUID()
+  const [visitorId] = useState(() => crypto.randomUUID())
 
   useEffect(() => {
     let active = true
     impressionRecorded.current = false
-    setPhase('loading')
-    setCampaign(null)
-    setCurrentTime(0)
-    setDuration(0)
-    setCanSkip(false)
 
     supabase.getActiveAdCampaign()
       .then((activeCampaign) => {
@@ -56,7 +49,7 @@ function VideoAdPlayer({ video }) {
 
   function recordMetric(eventType) {
     if (!campaign?.id) return
-    supabase.recordAdCampaignEvent(campaign.id, eventType, visitorId.current).catch(() => {})
+    supabase.recordAdCampaignEvent(campaign.id, eventType, visitorId).catch(() => {})
   }
 
   function recordImpression() {

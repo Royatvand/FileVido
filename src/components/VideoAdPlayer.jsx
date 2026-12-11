@@ -99,8 +99,11 @@ function VideoAdPlayer({ video }) {
     return (
       <div className="player-frame">
         <iframe
-          src={getAparatEmbedUrl(video.aparatId)}
+          src={video.provider === 'api_video' && video.apiVideoId
+            ? 'https://embed.api.video/vod/' + encodeURIComponent(video.apiVideoId)
+            : getAparatEmbedUrl(video.aparatId)}
           title={video.title}
+          allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen
           loading="lazy"
           referrerPolicy="strict-origin-when-cross-origin"

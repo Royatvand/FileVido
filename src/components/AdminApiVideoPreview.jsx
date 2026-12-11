@@ -7,7 +7,6 @@ import {
   LuSave,
   LuShieldCheck,
   LuTag,
-  LuVideo,
 } from 'react-icons/lu'
 import './AdminApiVideoPreview.css'
 

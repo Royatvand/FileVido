@@ -58,7 +58,7 @@ function AdminApiVideoPreview() {
     event.preventDefault()
     setSavedPreview({
       ...form,
-      tags: form.tags.split(',').map((tag) => tag.trim()).filter(Boolean),
+      tags: form.tags.split(/[,،]/).map((tag) => tag.trim()).filter(Boolean),
     })
     setNotice('پیش‌نمایش اطلاعات آماده شد؛ هیچ داده‌ای به سرور ارسال یا در دیتابیس ذخیره نشد.')
   }

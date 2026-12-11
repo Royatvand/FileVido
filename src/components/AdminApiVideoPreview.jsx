@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   LuCircleCheck,
   LuExternalLink,
@@ -134,7 +134,7 @@ function AdminApiVideoPreview() {
   const [result, setResult] = useState(null)
   const [encoding, setEncoding] = useState(null)
 
-  async function apiRequest(action, payload = {}) {
+  const apiRequest = useCallback(async (action, payload = {}) => {
     const session = await supabase.getValidSession()
     if (!session?.access_token) throw new Error('نشست مدیر معتبر نیست؛ دوباره وارد پنل شو.')
     const response = await fetch('/api/api-video', {
@@ -146,7 +146,7 @@ function AdminApiVideoPreview() {
       body: JSON.stringify({ action, ...payload }),
     })
     return parseResponse(response)
-  }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -173,7 +173,7 @@ function AdminApiVideoPreview() {
     }
     load()
     return () => { active = false }
-  }, [])
+  }, [apiRequest])
 
   function updateField(event) {
     const { name, value, type, checked } = event.target
@@ -184,9 +184,10 @@ function AdminApiVideoPreview() {
 
   async function handleFileChange(event) {
     const selected = event.target.files?.[0] || null
+    event.target.value = ''
     if (!selected) return
     const acceptedExtension = /\.(mp4|mov|m4v|webm|mkv|avi)$/i.test(selected.name)
-    if (!selected.type.startsWith('video/') && !acceptedExtension) {
+    if (!String(selected.type || '').startsWith('video/') && !acceptedExtension) {
       setError('فرمت فایل ویدیو پشتیبانی نمی‌شود. فایل MP4، MOV، WEBM یا MKV انتخاب کن.')
       setFile(null)
       return

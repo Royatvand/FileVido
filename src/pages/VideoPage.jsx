@@ -81,6 +81,8 @@ function VideoPage({ videoId }) {
   const video = demoVideo || (databaseVideo ? {
     id: databaseVideo.slug,
     aparatId: databaseVideo.aparat_id,
+    provider: databaseVideo.video_provider || 'aparat',
+    apiVideoId: databaseVideo.api_video_id || '',
     title: databaseVideo.title,
     description: databaseVideo.description,
     cover: databaseVideo.cover_url || '/covers/cover-1.svg',
@@ -151,7 +153,7 @@ function VideoPage({ videoId }) {
   }
 
   useEffect(() => {
-    if (!video) return
+    if (!video?.id) return
     const description = stripIconTokens(video.description || 'ویدیوی آموزشی بازارهای مالی با ترجمه فارسی در چارت مسترز.')
       .replace(/\\s+/g, ' ')
       .slice(0, 160)
@@ -182,7 +184,7 @@ function VideoPage({ videoId }) {
       <div className={'watch-layout ' + (playlist ? 'has-playlist' : '')}>
         <div className="watch-main">
           {playlist && <SubtitleTip />}
-          <VideoAdPlayer video={video} />
+          <VideoAdPlayer key={video.id} video={video} />
           <section className="video-info">
             <div className="video-title-row">
               {video.category && <span className="video-category">{video.category}</span>}

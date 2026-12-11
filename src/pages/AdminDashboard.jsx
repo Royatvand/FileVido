@@ -363,7 +363,7 @@ function AdminDashboard() {
           </form>
         )}
 
-        {activeTab === 'api-video' && <AdminApiVideoPreview />}
+        {activeTab === 'api-video' && <AdminApiVideoPreview onUploaded={loadData} />}
         {activeTab === 'ads' && <AdminAds />}
         {activeTab === 'playlists' && <AdminPlaylists onNotice={setNotice} />}
         {activeTab === 'banners' && <AdminBanners videos={videos} onNotice={setNotice} />}

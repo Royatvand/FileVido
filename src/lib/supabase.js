@@ -685,10 +685,11 @@ export const supabase = {
     const path = id
       ? `/rest/v1/ad_campaigns?id=eq.${encodeURIComponent(id)}`
       : '/rest/v1/ad_campaigns'
+    const payload = id ? { ...values, updated_at: new Date().toISOString() } : values
     const rows = await request(path, {
       method: id ? 'PATCH' : 'POST',
       headers: { Prefer: 'return=representation' },
-      body: JSON.stringify({ ...values, updated_at: new Date().toISOString() }),
+      body: JSON.stringify(payload),
     }, session.access_token)
     if (!rows?.[0]) throw new Error('کمپین ذخیره نشد؛ دسترسی دیتابیس را بررسی کن.')
     return rows[0]

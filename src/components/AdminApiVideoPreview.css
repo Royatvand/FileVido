@@ -33,7 +33,7 @@
 .admin-api-video-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
 .admin-api-video-field { display: grid; gap: 7px; min-width: 0; color: #cfdbd3; font-size: 12px; }
 .admin-api-video-field-wide { grid-column: 1 / -1; }
-.admin-api-video-field input, .admin-api-video-field select, .admin-api-video-field textarea { width: 100%; min-width: 0; padding: 11px 12px; border: 1px solid var(--adm-line-strong, #2a3a34); border-radius: 9px; outline: none; color: var(--adm-text, #e7efe9); background: var(--adm-bg, #080c0b); font: 13px/1.8 inherit; }
+.admin-api-video-field input, .admin-api-video-field select, .admin-api-video-field textarea { width: 100%; min-width: 0; padding: 11px 12px; border: 1px solid var(--adm-line-strong, #2a3a34); border-radius: 9px; outline: none; color: var(--adm-text, #e7efe9); background: var(--adm-bg, #080c0b); font: inherit; font-size: 13px; line-height: 1.8; }
 .admin-api-video-field input:focus, .admin-api-video-field select:focus, .admin-api-video-field textarea:focus { border-color: #8cf2b1; box-shadow: 0 0 0 3px #8cf2b11a; }
 .admin-api-video-field textarea { resize: vertical; }
 .admin-api-video-field small { display: inline-flex; align-items: center; gap: 6px; color: var(--adm-muted, #8a9a91); font-size: 10px; }

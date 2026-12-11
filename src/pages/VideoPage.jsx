@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { getVideoById, getPlaylistForVideo, videos } from '../data/videos'
 import { supabase, userAuth, userLearning } from '../lib/supabase'
@@ -9,6 +9,7 @@ import RichText from '../components/RichText'
 import SubtitleTip from '../components/SubtitleTip'
 import ShareDialog from '../components/ShareDialog'
 import VideoAdPlayer from '../components/VideoAdPlayer'
+import useVideoLearningProgress from '../hooks/useVideoLearningProgress'
 import { LuShare2, LuHeart, LuCircleCheck } from 'react-icons/lu'
 import { formatFileSize } from '../lib/indicators'
 import './VideoPage.css'
@@ -22,6 +23,8 @@ function VideoPage({ videoId }) {
   const [loading, setLoading] = useState(!demoVideo)
   const [isFavorite, setIsFavorite] = useState(false)
   const [isCompleted, setIsCompleted] = useState(false)
+  const [learningProgress, setLearningProgress] = useState(null)
+  const [learningProgressReady, setLearningProgressReady] = useState(false)
   const [actionLoading, setActionLoading] = useState(false)
   const [actionError, setActionError] = useState('')
   const [shareOpen, setShareOpen] = useState(false)
@@ -35,6 +38,8 @@ function VideoPage({ videoId }) {
       setLoading(!demoVideo)
       setIsFavorite(false)
       setIsCompleted(false)
+      setLearningProgress(null)
+      setLearningProgressReady(false)
       setActionError('')
     })
     async function loadVideo() {
@@ -83,6 +88,7 @@ function VideoPage({ videoId }) {
     aparatId: databaseVideo.aparat_id,
     provider: databaseVideo.video_provider || 'aparat',
     apiVideoId: databaseVideo.api_video_id || '',
+    learningVideoId: databaseVideo.id,
     title: databaseVideo.title,
     description: databaseVideo.description,
     cover: databaseVideo.cover_url || '/covers/cover-1.svg',
@@ -104,15 +110,33 @@ function VideoPage({ videoId }) {
         const status = await userLearning.getVideoStatus(databaseVideo.id)
         if (active) {
           setIsFavorite(status.isFavorite)
+          setLearningProgress(status.progress)
           setIsCompleted(Boolean(status.progress?.is_completed))
         }
       } catch {
         // نمایش ویدیو نباید به‌خاطر خطای ثبت سابقه متوقف شود.
+      } finally {
+        if (active) setLearningProgressReady(true)
       }
     }
     trackUserLearning()
     return () => { active = false }
   }, [databaseVideo?.id])
+
+  const handleLearningProgress = useCallback((progress) => {
+    setLearningProgress(progress)
+    setIsCompleted(Boolean(progress?.is_completed))
+  }, [])
+
+  const {
+    handlePlay: handlePlaybackPlay,
+    handleTimeUpdate: handlePlaybackTimeUpdate,
+    handlePause: handlePlaybackPause,
+    handleEnded: handlePlaybackEnded,
+  } = useVideoLearningProgress({
+    videoId: databaseVideo?.id || null,
+    onProgressUpdate: handleLearningProgress,
+  })
 
   async function handleFavorite() {
     const session = await userAuth.getValidSession()
@@ -184,7 +208,16 @@ function VideoPage({ videoId }) {
       <div className={'watch-layout ' + (playlist ? 'has-playlist' : '')}>
         <div className="watch-main">
           {playlist && <SubtitleTip />}
-          <VideoAdPlayer key={video.id} video={video} />
+          <VideoAdPlayer
+            key={video.id}
+            video={video}
+            learningProgress={learningProgress}
+            progressReady={learningProgressReady}
+            onPlaybackPlay={handlePlaybackPlay}
+            onPlaybackTimeUpdate={handlePlaybackTimeUpdate}
+            onPlaybackPause={handlePlaybackPause}
+            onPlaybackEnded={handlePlaybackEnded}
+          />
           <section className="video-info">
             <div className="video-title-row">
               {video.category && <span className="video-category">{video.category}</span>}
@@ -212,6 +245,13 @@ function VideoPage({ videoId }) {
               )}
               {actionError && <span className="video-user-action-error" role="alert">{actionError}</span>}
             </div>
+            {learningProgress?.duration_seconds > 0 && (
+              <div className="video-learning-progress" aria-label="پیشرفت تماشای این جلسه">
+                <div><span>پیشرفت تماشای جلسه</span><strong>{Math.min(100, Math.round((Number(learningProgress.watched_seconds || 0) / Number(learningProgress.duration_seconds)) * 100)).toLocaleString('fa-IR')}٪</strong></div>
+                <div className="video-learning-progress-track"><span style={{ width: Math.min(100, (Number(learningProgress.watched_seconds || 0) / Number(learningProgress.duration_seconds)) * 100) + '%' }} /></div>
+                <small>با تماشای ۹۰٪ محتوای ویدیو، جلسه به‌صورت خودکار تکمیل می‌شود.</small>
+              </div>
+            )}
             <div className="video-description"><h2>درباره این ویدیو</h2><p><RichText text={video.description} /></p></div>
             {video.tags.length > 0 && <div className="video-tags" aria-label="برچسب‌های ویدیو">{video.tags.map((tag) => <span key={tag}>#{tag}</span>)}</div>}
           </section>

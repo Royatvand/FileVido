@@ -993,7 +993,7 @@ export const userLearning = {
     if (!session?.access_token || !videoId) return { isFavorite: false, progress: null }
     const [favorites, progress] = await Promise.all([
       request('/rest/v1/user_favorites?select=id&video_id=eq.' + encodeURIComponent(videoId) + '&limit=1', {}, session.access_token),
-      request('/rest/v1/user_video_progress?select=id,is_completed,completed_at,last_watched_at&video_id=eq.' + encodeURIComponent(videoId) + '&limit=1', {}, session.access_token),
+      request('/rest/v1/user_video_progress?select=id,is_completed,completed_at,last_watched_at,last_position_seconds,duration_seconds,watched_seconds&video_id=eq.' + encodeURIComponent(videoId) + '&limit=1', {}, session.access_token),
     ])
     return { isFavorite: Boolean(favorites?.length), progress: progress?.[0] || null }
   },
@@ -1007,6 +1007,21 @@ export const userLearning = {
       body: JSON.stringify({ user_id: session.user.id, video_id: videoId, last_watched_at: new Date().toISOString() }),
     }, session.access_token)
     return rows?.[0] || null
+  },
+
+  async recordWatchProgress(videoId, { currentTime, duration, watchedDelta }) {
+    const session = await getValidUserSession()
+    if (!session?.access_token || !session.user?.id || !videoId) return null
+    const result = await request('/rest/v1/rpc/record_video_watch_progress', {
+      method: 'POST',
+      body: JSON.stringify({
+        p_video_id: videoId,
+        p_current_time: Number(currentTime) || 0,
+        p_duration_seconds: Number(duration) || 0,
+        p_watched_delta: Number(watchedDelta) || 0,
+      }),
+    }, session.access_token)
+    return Array.isArray(result) ? result[0] || null : result
   },
 
   async setFavorite(videoId, shouldFavorite) {
@@ -1048,7 +1063,7 @@ export const userLearning = {
     if (!session?.access_token) throw new Error('برای مشاهده داشبورد ابتدا وارد حساب کاربری شو.')
     const token = session.access_token
     const [progress, favorites] = await Promise.all([
-      request('/rest/v1/user_video_progress?select=id,last_watched_at,is_completed,completed_at,videos(id,slug,title,cover_url,duration)&order=last_watched_at.desc&limit=1000', {}, token),
+      request('/rest/v1/user_video_progress?select=id,last_watched_at,is_completed,completed_at,last_position_seconds,duration_seconds,watched_seconds,videos(id,slug,title,cover_url,duration)&order=last_watched_at.desc&limit=1000', {}, token),
       request('/rest/v1/user_favorites?select=id,created_at,videos(id,slug,title,cover_url,duration)&order=created_at.desc&limit=1000', {}, token),
     ])
 

@@ -93,3 +93,45 @@
   .video-action--share { grid-column:1/-1; }
   .video-action { font-size:11px; padding:0 10px; }
 }
+
+
+/* Playback-based learning progress */
+.video-learning-progress {
+  display: grid;
+  gap: 9px;
+  margin: 14px 0 18px;
+  padding: 13px 15px;
+  border: 1px solid var(--adm-line, #23332c);
+  border-radius: 12px;
+  background: #8cf2b108;
+}
+.video-learning-progress > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-primary, #e8eee9);
+  font-size: 12px;
+}
+.video-learning-progress strong {
+  color: #8cf2b1;
+  font-variant-numeric: tabular-nums;
+}
+.video-learning-progress-track {
+  overflow: hidden;
+  height: 6px;
+  border-radius: 99px;
+  background: #ffffff14;
+}
+.video-learning-progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #8cf2b1;
+  transition: width .25s ease;
+}
+.video-learning-progress small {
+  color: var(--text-secondary, #9aa79f);
+  font-size: 11px;
+  line-height: 1.8;
+}

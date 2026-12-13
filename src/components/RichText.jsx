@@ -101,7 +101,8 @@ function renderBlocks(source, compact) {
 
 function RichText({ text = '', compact = false }) {
   const source = String(text || '')
-  return <div className={compact ? 'rich-text rich-text--compact' : 'rich-text'} dir="rtl">{renderBlocks(source, compact)}</div>
+  const Wrapper = compact ? 'span' : 'div'
+  return <Wrapper className={compact ? 'rich-text rich-text--compact' : 'rich-text'} dir="rtl">{renderBlocks(source, compact)}</Wrapper>
 }
 
 export default RichText

@@ -252,7 +252,7 @@ function VideoPage({ videoId }) {
                 <small>با تماشای ۹۰٪ محتوای ویدیو، جلسه به‌صورت خودکار تکمیل می‌شود.</small>
               </div>
             )}
-            <div className="video-description"><h2>درباره این ویدیو</h2><p><RichText text={video.description} /></p></div>
+            <div className="video-description"><h2>درباره این ویدیو</h2><RichText text={video.description} /></div>
             {video.tags.length > 0 && <div className="video-tags" aria-label="برچسب‌های ویدیو">{video.tags.map((tag) => <span key={tag}>#{tag}</span>)}</div>}
           </section>
           {playlist && <nav className="lesson-navigation" aria-label="ناوبری جلسات پلی‌لیست">

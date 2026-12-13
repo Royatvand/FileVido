@@ -1,2 +1,23 @@
-/* آیکون داخل متن در سایت */
+/* Rich text / Markdown-safe presentation */
 .inline-icon { display: inline-block; width: 1.2em; height: 1.2em; margin: 0 .15em; vertical-align: -0.2em; }
+.rich-text { color: inherit; font-size: inherit; line-height: 2.15; overflow-wrap: anywhere; }
+.rich-text > :first-child { margin-top: 0; }
+.rich-text > :last-child { margin-bottom: 0; }
+.rich-text p { margin: 0 0 1em; }
+.rich-text h2, .rich-text h3, .rich-text h4, .rich-text h5 { margin: 1.35em 0 .55em; color: var(--text-primary, #e8f0ea); font-weight: 700; line-height: 1.8; }
+.rich-text h2 { font-size: 1.25em; }
+.rich-text h3 { font-size: 1.12em; }
+.rich-text h4, .rich-text h5 { font-size: 1.03em; }
+.rich-text strong { color: var(--text-primary, #edf4ef); font-weight: 750; }
+.rich-text em { font-style: italic; }
+.rich-text del { opacity: .7; }
+.rich-text a { color: var(--accent, #8cf2b1); text-decoration: underline; text-underline-offset: 3px; }
+.rich-text ul, .rich-text ol { margin: .35em 0 1em; padding-inline-start: 1.5em; }
+.rich-text li { padding-inline-start: .25em; margin: .2em 0; }
+.rich-text li::marker { color: var(--accent, #8cf2b1); }
+.rich-text blockquote { margin: .8em 0; padding: .5em 1em; border-inline-start: 3px solid var(--accent, #8cf2b1); border-radius: 6px; background: rgba(140,242,177,.055); }
+.rich-text hr { border: 0; border-top: 1px solid var(--line, #26352d); margin: 1.25em 0; }
+.rich-text code { padding: .12em .4em; border-radius: 5px; background: rgba(255,255,255,.08); direction: ltr; unicode-bidi: isolate; font-family: ui-monospace, monospace; font-size: .9em; }
+.rich-text--compact { display: inline; line-height: inherit; }
+.rich-text--compact > * { display: inline; margin: 0; }
+.rich-text--compact strong { color: inherit; }

@@ -13,7 +13,7 @@ function escapeHtml(value = '') {
 }
 
 function cleanSeoText(value = '') {
-  return String(value)
+  return String(value ?? '')
     .replace(/:ic:[^:\s]+:/g, ' ')
     .replace(/<[^>]*>/g, ' ')
     .replace(/[#*_\x60]/g, '')

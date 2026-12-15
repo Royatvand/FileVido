@@ -35,10 +35,6 @@
   ],
   "rewrites": [
     {
-      "source": "/",
-      "destination": "/api/page?path=/"
-    },
-    {
       "source": "/.well-known/oauth-protected-resource/api/mcp",
       "destination": "/api/mcp-metadata"
     },

@@ -8,6 +8,7 @@ import HomeInterviews from './components/HomeInterviews'
 import BannerSlider from './components/BannerSlider'
 import AnimatedText from './components/animated/AnimatedText'
 import VideoPage from './pages/VideoPage'
+import CoursePage from './pages/CoursePage'
 import Chart from './pages/Chart'
 import Indicators from './pages/Indicators'
 import IndicatorPage from './pages/IndicatorPage'
@@ -49,6 +50,8 @@ function App() {
   const userDashboardSection = path.match(/^\/dashboard\/(favorites|history|courses|progress|profile|support)$/)?.[1] || null
   const isAdminLogin = path === '/admin/login'
   const isAdmin = path === '/admin'
+  const courseMatch = path.match(/^\/course\/([^/]+)\/([^/]+)$/)
+  const courseId = courseMatch ? decodeURIComponent(courseMatch[1]) : null
   const videoMatch = path.match(/^\/video\/([^/]+)$/)
   const videoId = videoMatch ? decodeURIComponent(videoMatch[1]) : null
   const indicatorMatch = path.match(/^\/indicator\/([^/]+)$/)
@@ -228,7 +231,7 @@ function App() {
         <main className="main-content"><Indicators /></main>
       ) : indicatorSlug ? (
         <IndicatorPage key={indicatorSlug} slug={indicatorSlug} />
-      ) : isAbout ? <About /> : videoId ? <VideoPage key={videoId} videoId={videoId} /> : <NotFound />}
+      ) : isAbout ? <About /> : courseId ? <CoursePage key={courseId} courseId={courseId} /> : videoId ? <VideoPage key={videoId} videoId={videoId} /> : <NotFound />}
       {!isChart && <Footer />}
       {updateOverlay}
     </div>

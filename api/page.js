@@ -1,33 +1,176 @@
-// Vercel Serverless Function: همهٔ آدرس‌های صفحه‌ها از اینجا رد می‌شوند (rewrite در vercel.json).
-//
-// سایت یک SPA است و قبلاً هر آدرسی، حتی اشتباه، کد ۲۰۰ می‌گرفت (soft 404) و گوگل آن را ایندکس می‌کرد.
-// اینجا آدرس را بررسی می‌کنیم: صفحه‌های واقعی index.html را با کد ۲۰۰ می‌گیرند
-// و آدرس‌های ناموجود همان index.html را با کد ۴۰۴ (تا React صفحهٔ «پیدا نشد» را نشان بدهد).
-// فایل‌های واقعی (assets، favicon و...) پیش از rewrite از خود Vercel سرو می‌شوند و به اینجا نمی‌رسند.
-
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { videos as demoVideos } from '../src/data/videos.js'
 
-// صفحه‌های حساب کاربری و مدیریت نباید ایندکس شوند
 const PRIVATE_PATH = /^\/(login|oauth\/consent|dashboard(\/|$)|admin)/
 const STATIC_PAGES = new Set(['/', '/videos', '/chart', '/indicators', '/about', '/login', '/oauth/consent', '/dashboard', '/dashboard/favorites', '/dashboard/history', '/dashboard/courses', '/dashboard/progress', '/dashboard/profile', '/dashboard/support', '/admin', '/admin/login'])
 const DEMO_SLUGS = new Set(demoVideos.map((video) => video.id))
 const SLUG_PATTERN = /^[^/\s]{1,200}$/
+const COURSE_PATH_PATTERN = /^\/course\/([^/]+)\/([^/]+)$/
+
+function escapeHtml(value = '') {
+  return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
+}
+
+function courseSlug(title = '') {
+  return String(title).toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'course'
+}
+
+
+async function getPublishedVideo(slug) {
+  const supabaseUrl = process.env.VITE_SUPABASE_URL
+  const supabaseKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY
+  if (!supabaseUrl || !supabaseKey) return null
+  try {
+    const url = supabaseUrl + '/rest/v1/videos?select=id,slug,title,description,cover_url,instructor,duration,created_at,status&slug=eq.' + encodeURIComponent(slug) + '&status=eq.published&limit=1'
+    const response = await fetch(url, { headers: { apikey: supabaseKey } })
+    if (!response.ok) return null
+    const rows = await response.json()
+    return rows?.[0] || null
+  } catch {
+    return null
+  }
+}
+
+function addVideoMetadata(html, video, path) {
+  const title = video.title + ' | زیرنویس فارسی آموزش ترید - چارت مسترز'
+  const description = String(video.description || ('ویدیوی آموزشی ' + video.title + ' با ترجمه فارسی در چارت مسترز.')).replace(/\s+/g, ' ').slice(0, 160)
+  const canonical = new URL(path, 'https://www.chartmasters.top').toString()
+  let output = html.replace(/<title>[\s\S]*?<\/title>/i, '<title>' + escapeHtml(title) + '</title>')
+
+  const setMeta = (attribute, key, content) => {
+    const tag = '<meta ' + attribute + '="' + key + '" content="' + escapeHtml(content) + '" />'
+    const marker = attribute + '="' + key + '"'
+    const markerIndex = output.indexOf(marker)
+    if (markerIndex >= 0) {
+      const start = output.lastIndexOf('<meta', markerIndex)
+      const end = output.indexOf('>', markerIndex) + 1
+      if (start >= 0 && end > 0) output = output.slice(0, start) + tag + output.slice(end)
+    } else {
+      output = output.replace('</head>', '  ' + tag + '\n</head>')
+    }
+  }
+
+  setMeta('name', 'description', description)
+  setMeta('property', 'og:type', 'video.other')
+  setMeta('property', 'og:title', title)
+  setMeta('property', 'og:description', description)
+  setMeta('property', 'og:url', canonical)
+  setMeta('name', 'twitter:title', title)
+  setMeta('name', 'twitter:description', description)
+  if (video.cover_url) {
+    const image = new URL(video.cover_url, 'https://www.chartmasters.top').toString()
+    setMeta('property', 'og:image', image)
+    setMeta('name', 'twitter:card', 'summary_large_image')
+    setMeta('name', 'twitter:image', image)
+  }
+
+  const canonicalTag = '<link rel="canonical" href="' + escapeHtml(canonical) + '" />'
+  const canonicalStart = output.indexOf('<link rel="canonical"')
+  if (canonicalStart >= 0) {
+    const canonicalEnd = output.indexOf('>', canonicalStart) + 1
+    output = output.slice(0, canonicalStart) + canonicalTag + output.slice(canonicalEnd)
+  } else {
+    output = output.replace('</head>', '  ' + canonicalTag + '\n</head>')
+  }
+
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'VideoObject',
+    name: video.title,
+    description,
+    thumbnailUrl: video.cover_url ? [new URL(video.cover_url, 'https://www.chartmasters.top').toString()] : undefined,
+    uploadDate: video.created_at || undefined,
+    inLanguage: 'fa',
+    publisher: { '@type': 'Organization', name: 'ChartMasters', url: 'https://www.chartmasters.top' },
+    url: canonical,
+  }
+  const schemaTag = '<script type="application/ld+json" data-video-schema="true">' + JSON.stringify(schema).replace(/</g, '\\u003c') + '</script>'
+  return output.replace('</head>', '  ' + schemaTag + '\n</head>')
+}
+
+async function getPublishedCourse(id) {
+  const supabaseUrl = process.env.VITE_SUPABASE_URL
+  const supabaseKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY
+  if (!supabaseUrl || !supabaseKey) return null
+  try {
+    const url = supabaseUrl + '/rest/v1/playlists?select=id,title,description,cover_url,status&id=eq.' + encodeURIComponent(id) + '&status=eq.published&limit=1'
+    const response = await fetch(url, { headers: { apikey: supabaseKey } })
+    if (!response.ok) return null
+    const rows = await response.json()
+    return rows?.[0] || null
+  } catch {
+    return null
+  }
+}
+
+function addCourseMetadata(html, course, path) {
+  const title = course.title + ' | آموزش ترید با زیرنویس فارسی - چارت مسترز'
+  const description = String(course.description || ('دوره ' + course.title + ' با آموزش‌های ویدیویی و ترجمه فارسی در چارت مسترز.')).replace(/\s+/g, ' ').slice(0, 160)
+  const canonical = new URL(path, 'https://www.chartmasters.top').toString()
+  let output = html.replace(/<title>[\s\S]*?<\/title>/i, '<title>' + escapeHtml(title) + '</title>')
+
+  const setMeta = (attribute, key, content) => {
+    const tag = '<meta ' + attribute + '="' + key + '" content="' + escapeHtml(content) + '" />'
+    const marker = attribute + '="' + key + '"'
+    const markerIndex = output.indexOf(marker)
+    if (markerIndex >= 0) {
+      const start = output.lastIndexOf('<meta', markerIndex)
+      const end = output.indexOf('>', markerIndex) + 1
+      if (start >= 0 && end > 0) output = output.slice(0, start) + tag + output.slice(end)
+    } else {
+      output = output.replace('</head>', '  ' + tag + '\n</head>')
+    }
+  }
+
+  setMeta('name', 'description', description)
+  setMeta('property', 'og:type', 'website')
+  setMeta('property', 'og:title', title)
+  setMeta('property', 'og:description', description)
+  setMeta('property', 'og:url', canonical)
+  setMeta('name', 'twitter:title', title)
+  setMeta('name', 'twitter:description', description)
+  if (course.cover_url) {
+    const image = new URL(course.cover_url, 'https://www.chartmasters.top').toString()
+    setMeta('property', 'og:image', image)
+    setMeta('name', 'twitter:card', 'summary_large_image')
+    setMeta('name', 'twitter:image', image)
+  }
+
+  const canonicalTag = '<link rel="canonical" href="' + escapeHtml(canonical) + '" />'
+  const canonicalStart = output.indexOf('<link rel="canonical"')
+  if (canonicalStart >= 0) {
+    const canonicalEnd = output.indexOf('>', canonicalStart) + 1
+    output = output.slice(0, canonicalStart) + canonicalTag + output.slice(canonicalEnd)
+  } else {
+    output = output.replace('</head>', '  ' + canonicalTag + '\n</head>')
+  }
+
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'Course',
+    name: course.title,
+    description,
+    url: canonical,
+    inLanguage: 'fa',
+    provider: { '@type': 'Organization', name: 'ChartMasters', url: 'https://www.chartmasters.top' },
+    ...(course.cover_url ? { image: new URL(course.cover_url, 'https://www.chartmasters.top').toString() } : {}),
+  }
+  const schemaTag = '<script type="application/ld+json" data-course-schema="true">' + JSON.stringify(schema).replace(/</g, '\\u003c') + '</script>'
+  return output.replace('</head>', '  ' + schemaTag + '\n</head>')
+}
 
 async function loadIndexHtml(request) {
   try {
     return await readFile(join(process.cwd(), 'dist', 'index.html'), 'utf8')
   } catch {
-    // اگر فایل داخل بستهٔ تابع نبود، از خود دامنه می‌خوانیم (index.html فایل ثابت است و rewrite نمی‌شود)
     const host = request.headers['x-forwarded-host'] || request.headers.host
-    const response = await fetch(`https://${host}/index.html`)
-    if (!response.ok) throw new Error(`index.html HTTP ${response.status}`)
+    const response = await fetch('https://' + host + '/index.html')
+    if (!response.ok) throw new Error('index.html HTTP ' + response.status)
     return response.text()
   }
 }
 
-// true = ردیف منتشرشده با این slug وجود دارد، false = ندارد، null = نتوانستیم بررسی کنیم
 async function publishedRowExists(table, slug) {
   const supabaseUrl = process.env.VITE_SUPABASE_URL
   const supabaseKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -35,10 +178,8 @@ async function publishedRowExists(table, slug) {
   try {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 4000)
-    const response = await fetch(
-      `${supabaseUrl}/rest/v1/${table}?select=slug&status=eq.published&slug=eq.${encodeURIComponent(slug)}&limit=1`,
-      { headers: { apikey: supabaseKey }, signal: controller.signal },
-    )
+    const url = supabaseUrl + '/rest/v1/' + table + '?select=slug&status=eq.published&slug=eq.' + encodeURIComponent(slug) + '&limit=1'
+    const response = await fetch(url, { headers: { apikey: supabaseKey }, signal: controller.signal })
     clearTimeout(timer)
     if (!response.ok) return null
     const rows = await response.json()
@@ -51,13 +192,16 @@ async function publishedRowExists(table, slug) {
 export async function resolveStatus(rawPath) {
   let path = String(rawPath || '/')
   try { path = decodeURIComponent(path) } catch { return 404 }
-  path = `/${path.replace(/^\/+/, '')}`.replace(/\/+$/, '') || '/'
+  path = ('/' + path.replace(/^\/+/, '')).replace(/\/+$/, '') || '/'
 
   if (STATIC_PAGES.has(path)) return 200
+  const course = path.match(COURSE_PATH_PATTERN)
+  if (course && SLUG_PATTERN.test(course[1]) && SLUG_PATTERN.test(course[2])) {
+    return await getPublishedCourse(course[1]) ? 200 : 404
+  }
   const video = path.match(/^\/video\/([^/]+)$/)
   if (video && SLUG_PATTERN.test(video[1])) {
     const exists = DEMO_SLUGS.has(video[1]) || await publishedRowExists('videos', video[1])
-    // اگر دیتابیس در دسترس نبود، صفحهٔ احتمالاً درست را ۴۰۴ نمی‌کنیم
     return exists === false ? 404 : 200
   }
   const indicator = path.match(/^\/indicator\/([^/]+)$/)
@@ -69,15 +213,30 @@ export async function resolveStatus(rawPath) {
 
 export default async function handler(request, response) {
   try {
-    const path = request.query?.path
-    const status = await resolveStatus(path)
-    const html = await loadIndexHtml(request)
+    const rawPath = request.query?.path
+    const status = await resolveStatus(rawPath)
+    let html = await loadIndexHtml(request)
+    let normalizedPath = String(rawPath || '/')
+    try { normalizedPath = decodeURIComponent(normalizedPath) } catch {}
+    normalizedPath = ('/' + normalizedPath.replace(/^\/+/, '')).replace(/\/+$/, '') || '/'
+    const courseMatch = normalizedPath.match(COURSE_PATH_PATTERN)
+    if (status === 200 && courseMatch) {
+      const course = await getPublishedCourse(courseMatch[1])
+      if (course) {
+        const canonicalPath = '/course/' + encodeURIComponent(course.id) + '/' + encodeURIComponent(courseSlug(course.title))
+        html = addCourseMetadata(html, course, canonicalPath)
+      }
+    }
+    const videoMatch = normalizedPath.match(/^\/video\/([^/]+)$/)
+    if (status === 200 && videoMatch) {
+      const video = await getPublishedVideo(videoMatch[1])
+      if (video) html = addVideoMetadata(html, video, '/video/' + encodeURIComponent(video.slug))
+    }
+
     response.setHeader('Content-Type', 'text/html; charset=utf-8')
-    // HTML must not persist in browsers; Vercel CDN may cache it briefly.
     response.setHeader('Cache-Control', 'no-store, max-age=0, must-revalidate')
     response.setHeader('Vercel-CDN-Cache-Control', status === 200 ? 'public, s-maxage=60, stale-while-revalidate=300' : 'public, s-maxage=60')
-    // صفحهٔ ۴۰۴ نباید ایندکس شود
-    if (status === 404 || PRIVATE_PATH.test(`/${String(path || '').replace(/^\/+/, '')}`)) response.setHeader('X-Robots-Tag', 'noindex')
+    if (status === 404 || PRIVATE_PATH.test('/' + String(rawPath || '').replace(/^\/+/, ''))) response.setHeader('X-Robots-Tag', 'noindex')
     response.status(status).send(html)
   } catch (error) {
     console.error('Page handler failed:', error)

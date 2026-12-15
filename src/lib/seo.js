@@ -40,3 +40,13 @@ export function setPageSeo({ title, description, path = '/', image } = {}) {
   }
   canonical.setAttribute('href', canonicalUrl)
 }
+
+export function getCoursePath(id, title = '') {
+  const slug = String(title)
+    .toLowerCase()
+    .normalize('NFKC')
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80) || 'course'
+  return `/course/${encodeURIComponent(id)}/${encodeURIComponent(slug)}`
+}

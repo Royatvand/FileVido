@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { getCoursePath } from '../lib/seo'
 
 function parseDuration(value) {
   if (!value || typeof value !== 'string') return null
@@ -40,7 +41,7 @@ function PlaylistCard({ playlist }) {
   const totalDuration = formatTotalDuration(playlist.videos)
 
   return (
-    <Link className="video-card playlist-card" to={`/video/${playlist.firstVideoId}`} aria-label={`شروع دوره: ${playlist.title}`}>
+    <Link className="video-card playlist-card" to={getCoursePath(playlist.id, playlist.title)} aria-label={`شروع دوره: ${playlist.title}`}>
       <div className="video-thumb">
         <img src={playlist.cover} alt="" loading="lazy" />
         <span className={`playlist-status-badge ${playlist.isCompleted ? "completed" : "ongoing"}`}>

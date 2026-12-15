@@ -14,10 +14,10 @@ function escapeHtml(value = '') {
 
 function cleanSeoText(value = '') {
   return String(value)
-    .replace(/:ic:[^:\\s]+:/g, ' ')
+    .replace(/:ic:[^:\s]+:/g, ' ')
     .replace(/<[^>]*>/g, ' ')
     .replace(/[#*_\x60]/g, '')
-    .replace(/\\s+/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim()
 }
 
@@ -29,8 +29,8 @@ function buildSeoTitle(value, suffix) {
 }
 
 function addSeoFallback(html, { title, description }) {
-  const fallback = `<main class="seo-fallback" data-seo-fallback="true"><article><h1>${escapeHtml(title)}</h1><p>${escapeHtml(description)}</p><a href="/videos">مشاهده آرشیو آموزش‌ها</a></article></main>`
-  return html.replace('<div id="root"></div>', `<div id="root">${fallback}</div>`)
+  const fallback = \`<main class="seo-fallback" data-seo-fallback="true"><article><h1>\${escapeHtml(title)}</h1><p>\${escapeHtml(description)}</p><a href="/videos">مشاهده آرشیو آموزش‌ها</a></article></main>\`
+  return html.replace('<div id="root"></div>', \`<div id="root">\${fallback}</div>\`)
 }
 
 function courseSlug(title = '') {

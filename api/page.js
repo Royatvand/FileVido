@@ -34,6 +34,72 @@ function addSeoFallback(html, { title, description }) {
     '</p><a href="/videos">مشاهده آرشیو آموزش‌ها</a></article></main>'
   return html.replace('<div id="root"></div>', '<div id="root">' + fallback + '</div>')
 }
+const STATIC_SEO = {
+  '/': {
+    title: 'زیرنویس فارسی آموزش ترید | ویدیوهای ترجمه‌شده ترید - چارت مسترز',
+    h1: 'آموزش ترید با زیرنویس فارسی',
+    description: 'دوره‌ها و ویدیوهای منتخب ICT، اسمارت مانی و پرایس اکشن را با ترجمه فارسی دنبال کن؛ مفاهیم تخصصی بازار، به زبان خودت.',
+  },
+  '/videos': {
+    title: 'آرشیو آموزش ترید با زیرنویس فارسی | چارت مسترز',
+    h1: 'آموزش ترید با زیرنویس فارسی',
+    description: 'دوره‌ها و ویدیوهای آموزش ترید با زیرنویس فارسی؛ آموزش ICT، اسمارت مانی، پرایس اکشن و استراتژی‌های معاملاتی با ترجمه روان در چارت مسترز.',
+  },
+  '/indicators': {
+    title: 'دانلود اندیکاتور و اسکریپت تریدینگ‌ویو و متاتریدر | چارت مسترز',
+    h1: 'دانلود اندیکاتور و اسکریپت معاملاتی',
+    description: 'دانلود اندیکاتورهای تریدینگ‌ویو و متاتریدر ۴ و ۵ همراه با توضیحات، فایل و راهنمای نصب فارسی.',
+  },
+  '/chart': {
+    title: 'نمودار زنده بیت‌کوین | چارت مسترز',
+    h1: 'نمودار زنده بیت‌کوین',
+    description: 'نمودار قیمت بیت‌کوین را با ابزارهای تحلیل تکنیکال و بازه‌های زمانی مختلف در چارت مسترز بررسی کن.',
+  },
+  '/about': {
+    title: 'درباره چارت مسترز | آموزش بازارهای مالی با زیرنویس فارسی',
+    h1: 'درباره چارت مسترز',
+    description: 'چارت مسترز دسترسی فارسی‌زبان‌ها به ویدیوهای آموزشی ترید ترجمه‌شده، آموزش فارکس با زیرنویس فارسی و محتوای تخصصی بازارهای مالی را ساده‌تر می‌کند.',
+  },
+}
+
+function addStaticPageSeo(html, path) {
+  const page = STATIC_SEO[path]
+  if (!page) return html
+  const canonical = new URL(path, 'https://www.chartmasters.top').toString()
+  let output = html.replace(/<title>[\s\S]*?<\/title>/i, '<title>' + escapeHtml(page.title) + '</title>')
+
+  const setMeta = (attribute, key, content) => {
+    const tag = '<meta ' + attribute + '="' + key + '" content="' + escapeHtml(content) + '" />'
+    const marker = attribute + '="' + key + '"'
+    const markerIndex = output.indexOf(marker)
+    if (markerIndex >= 0) {
+      const start = output.lastIndexOf('<meta', markerIndex)
+      const end = output.indexOf('>', markerIndex) + 1
+      if (start >= 0 && end > 0) output = output.slice(0, start) + tag + output.slice(end)
+    } else {
+      output = output.replace('</head>', '  ' + tag + '\n</head>')
+    }
+  }
+
+  setMeta('name', 'description', page.description)
+  setMeta('property', 'og:title', page.title)
+  setMeta('property', 'og:description', page.description)
+  setMeta('property', 'og:url', canonical)
+  setMeta('name', 'twitter:title', page.title)
+  setMeta('name', 'twitter:description', page.description)
+
+  const canonicalTag = '<link rel="canonical" href="' + escapeHtml(canonical) + '" />'
+  const canonicalStart = output.indexOf('<link rel="canonical"')
+  if (canonicalStart >= 0) {
+    const canonicalEnd = output.indexOf('>', canonicalStart) + 1
+    output = output.slice(0, canonicalStart) + canonicalTag + output.slice(canonicalEnd)
+  } else {
+    output = output.replace('</head>', '  ' + canonicalTag + '\n</head>')
+  }
+
+  return addSeoFallback(output, { title: page.h1, description: page.description })
+}
+
 function courseSlug(title = '') {
   return String(title).toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'course'
 }
@@ -260,6 +326,9 @@ export default async function handler(request, response) {
     if (status === 200 && videoMatch) {
       const video = await getPublishedVideo(videoMatch[1])
       if (video) html = addVideoMetadata(html, video, '/video/' + encodeURIComponent(video.slug))
+    }
+    if (status === 200 && !courseMatch && !videoMatch) {
+      html = addStaticPageSeo(html, normalizedPath)
     }
 
     response.setHeader('Content-Type', 'text/html; charset=utf-8')

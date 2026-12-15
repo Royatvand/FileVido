@@ -32,7 +32,7 @@ function addSeoFallback(html, { title, description }) {
   const fallback = '<main class="seo-fallback" data-seo-fallback="true"><article><h1>' +
     escapeHtml(title) + '</h1><p>' + escapeHtml(description) +
     '</p><a href="/videos">مشاهده آرشیو آموزش‌ها</a></article></main>'
-  return html.replace(/<div id="root">[\\s\\S]*?<\\/div>/, '<div id="root">' + fallback + '</div>')
+  return html.replace(/<div id="root">[\s\S]*?<\/div>/, '<div id="root">' + fallback + '</div>')
 }
 const STATIC_SEO = {
   '/': {

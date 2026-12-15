@@ -71,7 +71,13 @@ export default async function handler(request, response) {
   try {
     const path = request.query?.path
     const status = await resolveStatus(path)
-    const html = await loadIndexHtml(request)
+    let html = await loadIndexHtml(request)
+    const normalizedPath = `/${String(path || '').replace(/^\\/+/, '')}`.replace(/\\/+$/, '') || '/'
+    const courseMatch = normalizedPath.match(COURSE_PATH_PATTERN)
+    if (status === 200 && courseMatch) {
+      const course = await getPublishedCourse(courseMatch[1])
+      if (course) html = addCourseMetadata(html, course, `/course/${encodeURIComponent(course.id)}/${encodeURIComponent(courseSlug(course.title))}`)
+    }
     response.setHeader('Content-Type', 'text/html; charset=utf-8')
     // HTML must not persist in browsers; Vercel CDN may cache it briefly.
     response.setHeader('Cache-Control', 'no-store, max-age=0, must-revalidate')

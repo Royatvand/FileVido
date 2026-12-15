@@ -29,10 +29,11 @@ function buildSeoTitle(value, suffix) {
 }
 
 function addSeoFallback(html, { title, description }) {
-  const fallback = \`<main class="seo-fallback" data-seo-fallback="true"><article><h1>\${escapeHtml(title)}</h1><p>\${escapeHtml(description)}</p><a href="/videos">مشاهده آرشیو آموزش‌ها</a></article></main>\`
-  return html.replace('<div id="root"></div>', \`<div id="root">\${fallback}</div>\`)
+  const fallback = '<main class="seo-fallback" data-seo-fallback="true"><article><h1>' +
+    escapeHtml(title) + '</h1><p>' + escapeHtml(description) +
+    '</p><a href="/videos">مشاهده آرشیو آموزش‌ها</a></article></main>'
+  return html.replace('<div id="root"></div>', '<div id="root">' + fallback + '</div>')
 }
-
 function courseSlug(title = '') {
   return String(title).toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'course'
 }

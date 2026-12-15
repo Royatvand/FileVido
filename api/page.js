@@ -12,6 +12,27 @@ function escapeHtml(value = '') {
   return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
 }
 
+function cleanSeoText(value = '') {
+  return String(value)
+    .replace(/:ic:[^:\\s]+:/g, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/[#*_\x60]/g, '')
+    .replace(/\\s+/g, ' ')
+    .trim()
+}
+
+function buildSeoTitle(value, suffix) {
+  const text = cleanSeoText(value)
+  const maxLength = 60 - suffix.length
+  if (text.length <= maxLength) return text + suffix
+  return text.slice(0, maxLength - 1).trimEnd() + '…' + suffix
+}
+
+function addSeoFallback(html, { title, description }) {
+  const fallback = `<main class="seo-fallback" data-seo-fallback="true"><article><h1>${escapeHtml(title)}</h1><p>${escapeHtml(description)}</p><a href="/videos">مشاهده آرشیو آموزش‌ها</a></article></main>`
+  return html.replace('<div id="root"></div>', `<div id="root">${fallback}</div>`)
+}
+
 function courseSlug(title = '') {
   return String(title).toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'course'
 }
@@ -33,8 +54,10 @@ async function getPublishedVideo(slug) {
 }
 
 function addVideoMetadata(html, video, path) {
-  const title = video.title + ' | زیرنویس فارسی آموزش ترید - چارت مسترز'
-  const description = String(video.description || ('ویدیوی آموزشی ' + video.title + ' با ترجمه فارسی در چارت مسترز.')).replace(/\s+/g, ' ').slice(0, 160)
+  const title = buildSeoTitle(video.title, ' | چارت مسترز')
+  const videoTitle = cleanSeoText(video.title)
+  const details = cleanSeoText(video.description)
+  const description = (`${videoTitle.slice(0, 65)}؛ آموزش ترید با زیرنویس فارسی و ترجمه روان در چارت مسترز.${details ? ' ' + details : ''}`).slice(0, 160)
   const canonical = new URL(path, 'https://www.chartmasters.top').toString()
   let output = html.replace(/<title>[\s\S]*?<\/title>/i, '<title>' + escapeHtml(title) + '</title>')
 
@@ -86,7 +109,7 @@ function addVideoMetadata(html, video, path) {
     url: canonical,
   }
   const schemaTag = '<script type="application/ld+json" data-video-schema="true">' + JSON.stringify(schema).replace(/</g, '\\u003c') + '</script>'
-  return output.replace('</head>', '  ' + schemaTag + '\n</head>')
+  return addSeoFallback(output.replace('</head>', '  ' + schemaTag + '\n</head>'), { title: video.title, description })
 }
 
 async function getPublishedCourse(id) {
@@ -105,8 +128,13 @@ async function getPublishedCourse(id) {
 }
 
 function addCourseMetadata(html, course, path) {
-  const title = course.title + ' | آموزش ترید با زیرنویس فارسی - چارت مسترز'
-  const description = String(course.description || ('دوره ' + course.title + ' با آموزش‌های ویدیویی و ترجمه فارسی در چارت مسترز.')).replace(/\s+/g, ' ').slice(0, 160)
+  const title = buildSeoTitle(course.title, ' | آموزش ترید')
+  const courseTitle = cleanSeoText(course.title)
+  const courseDescription = cleanSeoText(course.description)
+  const description = (courseDescription.length >= 70
+    ? courseDescription
+    : `${courseTitle.slice(0, 70)}؛ دوره آموزش ترید با ترجمه فارسی در چارت مسترز. ${courseDescription}`
+  ).slice(0, 160)
   const canonical = new URL(path, 'https://www.chartmasters.top').toString()
   let output = html.replace(/<title>[\s\S]*?<\/title>/i, '<title>' + escapeHtml(title) + '</title>')
 
@@ -157,7 +185,7 @@ function addCourseMetadata(html, course, path) {
     ...(course.cover_url ? { image: new URL(course.cover_url, 'https://www.chartmasters.top').toString() } : {}),
   }
   const schemaTag = '<script type="application/ld+json" data-course-schema="true">' + JSON.stringify(schema).replace(/</g, '\\u003c') + '</script>'
-  return output.replace('</head>', '  ' + schemaTag + '\n</head>')
+  return addSeoFallback(output.replace('</head>', '  ' + schemaTag + '\n</head>'), { title: course.title, description })
 }
 
 async function loadIndexHtml(request) {

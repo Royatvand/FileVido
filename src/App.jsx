@@ -70,8 +70,8 @@ function App() {
       })
     } else if (isVideos) {
       setPageSeo({
-        title: 'ویدیو آموزش ترید با زیرنویس فارسی | آرشیو چارت مسترز',
-        description: 'آرشیو ویدیوهای ترید ترجمه‌شده؛ آموزش ترید با ترجمه فارسی، ویدیوهای آموزشی فارکس با زیرنویس و آموزش بازارهای مالی به زبان فارسی.',
+        title: 'آرشیو آموزش ترید با زیرنویس فارسی | چارت مسترز',
+        description: 'دوره‌ها و ویدیوهای آموزش ترید با زیرنویس فارسی؛ آموزش ICT، اسمارت مانی، پرایس اکشن و استراتژی‌های معاملاتی با ترجمه روان در چارت مسترز.',
         path: '/videos',
       })
     } else if (isChart) {
@@ -191,10 +191,9 @@ function App() {
             <div className="hero-glow" />
             <div className="hero-content">
               <span className="eyebrow"><span className="status-dot" /> دنیای ترید، به زبان خودت</span>
-              <h1><AnimatedText text="دانش ترید را" /><br /><span className="hl"><AnimatedText text="بدون مرز زبانی" offset={3} /></span>{' '}<AnimatedText text="یاد بگیر." offset={6} /></h1>
+              <h1><AnimatedText text="آموزش ترید را" /><br /><span className="hl"><AnimatedText text="با زیرنویس فارسی" offset={3} /></span>{' '}<AnimatedText text="یاد بگیر." offset={6} /></h1>
               <p className="hero-description">
-                آموزش‌های ارزشمند بازارهای مالی از بهترین منابع دنیا؛
-                حالا با ترجمه فارسی، ساده‌تر و در دسترس‌تر از همیشه.
+                دوره‌ها و ویدیوهای منتخب ICT، اسمارت مانی و پرایس اکشن را با ترجمه فارسی دنبال کن؛ مفاهیم تخصصی بازار، به زبان خودت.
               </p>
               <div className="hero-actions">
                 <a className="primary-button" href="#videos">مشاهده ویدیوها <span>←</span></a>

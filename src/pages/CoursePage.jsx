@@ -92,7 +92,7 @@ function CoursePage({ courseId }) {
           <h1>{course.title}</h1>
           {course.description && <p>{course.description}</p>}
           <div className="course-seo-stats"><span>{lessons.length.toLocaleString('fa-IR')} جلسه آموزشی</span><span>ترجمه و محتوای فارسی</span></div>
-          {lessons[0] && <a className="primary-button" href={`/video/${encodeURIComponent(lessons[0].slug)}`}>شروع یادگیری <span>←</span></a>}
+          {lessons[0] && <Link className="primary-button" to={`/video/${encodeURIComponent(lessons[0].slug)}`}>شروع یادگیری <span>←</span></Link>}
         </div>
       </header>
       <section className="course-seo-lessons" aria-labelledby="course-lessons-title">

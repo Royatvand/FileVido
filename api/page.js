@@ -16,6 +16,79 @@ function courseSlug(title = '') {
   return String(title).toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'course'
 }
 
+
+async function getPublishedVideo(slug) {
+  const supabaseUrl = process.env.VITE_SUPABASE_URL
+  const supabaseKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY
+  if (!supabaseUrl || !supabaseKey) return null
+  try {
+    const url = supabaseUrl + '/rest/v1/videos?select=id,slug,title,description,cover_url,instructor,duration,created_at,status&slug=eq.' + encodeURIComponent(slug) + '&status=eq.published&limit=1'
+    const response = await fetch(url, { headers: { apikey: supabaseKey } })
+    if (!response.ok) return null
+    const rows = await response.json()
+    return rows?.[0] || null
+  } catch {
+    return null
+  }
+}
+
+function addVideoMetadata(html, video, path) {
+  const title = video.title + ' | زیرنویس فارسی آموزش ترید - چارت مسترز'
+  const description = String(video.description || ('ویدیوی آموزشی ' + video.title + ' با ترجمه فارسی در چارت مسترز.')).replace(/\s+/g, ' ').slice(0, 160)
+  const canonical = new URL(path, 'https://www.chartmasters.top').toString()
+  let output = html.replace(/<title>[\s\S]*?<\/title>/i, '<title>' + escapeHtml(title) + '</title>')
+
+  const setMeta = (attribute, key, content) => {
+    const tag = '<meta ' + attribute + '="' + key + '" content="' + escapeHtml(content) + '" />'
+    const marker = attribute + '="' + key + '"'
+    const markerIndex = output.indexOf(marker)
+    if (markerIndex >= 0) {
+      const start = output.lastIndexOf('<meta', markerIndex)
+      const end = output.indexOf('>', markerIndex) + 1
+      if (start >= 0 && end > 0) output = output.slice(0, start) + tag + output.slice(end)
+    } else {
+      output = output.replace('</head>', '  ' + tag + '\n</head>')
+    }
+  }
+
+  setMeta('name', 'description', description)
+  setMeta('property', 'og:type', 'video.other')
+  setMeta('property', 'og:title', title)
+  setMeta('property', 'og:description', description)
+  setMeta('property', 'og:url', canonical)
+  setMeta('name', 'twitter:title', title)
+  setMeta('name', 'twitter:description', description)
+  if (video.cover_url) {
+    const image = new URL(video.cover_url, 'https://www.chartmasters.top').toString()
+    setMeta('property', 'og:image', image)
+    setMeta('name', 'twitter:card', 'summary_large_image')
+    setMeta('name', 'twitter:image', image)
+  }
+
+  const canonicalTag = '<link rel="canonical" href="' + escapeHtml(canonical) + '" />'
+  const canonicalStart = output.indexOf('<link rel="canonical"')
+  if (canonicalStart >= 0) {
+    const canonicalEnd = output.indexOf('>', canonicalStart) + 1
+    output = output.slice(0, canonicalStart) + canonicalTag + output.slice(canonicalEnd)
+  } else {
+    output = output.replace('</head>', '  ' + canonicalTag + '\n</head>')
+  }
+
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'VideoObject',
+    name: video.title,
+    description,
+    thumbnailUrl: video.cover_url ? [new URL(video.cover_url, 'https://www.chartmasters.top').toString()] : undefined,
+    uploadDate: video.created_at || undefined,
+    inLanguage: 'fa',
+    publisher: { '@type': 'Organization', name: 'ChartMasters', url: 'https://www.chartmasters.top' },
+    url: canonical,
+  }
+  const schemaTag = '<script type="application/ld+json" data-video-schema="true">' + JSON.stringify(schema).replace(/</g, '\\u003c') + '</script>'
+  return output.replace('</head>', '  ' + schemaTag + '\n</head>')
+}
+
 async function getPublishedCourse(id) {
   const supabaseUrl = process.env.VITE_SUPABASE_URL
   const supabaseKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -153,6 +226,11 @@ export default async function handler(request, response) {
         const canonicalPath = '/course/' + encodeURIComponent(course.id) + '/' + encodeURIComponent(courseSlug(course.title))
         html = addCourseMetadata(html, course, canonicalPath)
       }
+    }
+    const videoMatch = normalizedPath.match(/^\/video\/([^/]+)$/)
+    if (status === 200 && videoMatch) {
+      const video = await getPublishedVideo(videoMatch[1])
+      if (video) html = addVideoMetadata(html, video, '/video/' + encodeURIComponent(video.slug))
     }
 
     response.setHeader('Content-Type', 'text/html; charset=utf-8')

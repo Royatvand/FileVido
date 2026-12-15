@@ -37,7 +37,7 @@ export default async function handler(_req, res) {
       if (playlistResponse.ok) {
         for (const playlist of await playlistResponse.json()) {
           if (!playlist.id || !playlist.title) continue
-          const slug = String(playlist.title).toLowerCase().normalize('NFKC').replace(/[^\\p{L}\\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'course'
+          const slug = String(playlist.title).toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'course'
           urls.push(`/course/${encodeURIComponent(playlist.id)}/${encodeURIComponent(slug)}`)
         }
       }

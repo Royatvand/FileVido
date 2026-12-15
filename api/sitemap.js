@@ -30,6 +30,18 @@ export default async function handler(_req, res) {
         }
       }
 
+      const playlistResponse = await fetch(
+        `${supabaseUrl}/rest/v1/playlists?select=id,title&status=eq.published&order=created_at.desc`,
+        { headers: { apikey: supabaseKey } },
+      )
+      if (playlistResponse.ok) {
+        for (const playlist of await playlistResponse.json()) {
+          if (!playlist.id || !playlist.title) continue
+          const slug = String(playlist.title).toLowerCase().normalize('NFKC').replace(/[^\\p{L}\\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'course'
+          urls.push(`/course/${encodeURIComponent(playlist.id)}/${encodeURIComponent(slug)}`)
+        }
+      }
+
       // اگر جدول اندیکاتورها هنوز ساخته نشده باشد پاسخ خطا می‌دهد و فقط نادیده گرفته می‌شود
       const indicatorResponse = await fetch(
         `${supabaseUrl}/rest/v1/indicators?select=slug&status=eq.published&order=created_at.desc`,

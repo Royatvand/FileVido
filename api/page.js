@@ -33,7 +33,7 @@ function addSeoFallback(html, { title, description }, outsideRoot = false) {
     escapeHtml(title) + '</h1><p>' + escapeHtml(description) +
     '</p><a href="/videos">مشاهده آرشیو آموزش‌ها</a></article></main>'
   if (outsideRoot) return html.replace('<div id="root">', fallback + '<div id="root">')
-  return html.replace(/<div id="root">[\\s\\S]*?<\\/div>/, '<div id="root">' + fallback + '</div>')
+  return html.replace(/<div id="root">[\s\S]*?<\/div>/, '<div id="root">' + fallback + '</div>')
 }
 
 const STATIC_SEO = {

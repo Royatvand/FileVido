@@ -83,11 +83,6 @@ function VideoPage({ videoId }) {
     return () => { active = false }
   }, [videoId, demoVideo])
 
-  useEffect(() => {
-    if (!video?.id) return
-    document.querySelector('[data-seo-fallback="true"]')?.remove()
-  }, [video?.id])
-
   const video = demoVideo || (databaseVideo ? {
     id: databaseVideo.slug,
     aparatId: databaseVideo.aparat_id,
@@ -103,6 +98,11 @@ function VideoPage({ videoId }) {
     instructor: databaseVideo.instructor,
     tags: databaseVideo.tags || [],
   } : null)
+
+  useEffect(() => {
+    if (!video?.id) return
+    document.querySelector('[data-seo-fallback="true"]')?.remove()
+  }, [video?.id])
 
   useEffect(() => {
     if (!databaseVideo?.id) return

@@ -126,7 +126,10 @@ function addVideoMetadata(html, video, path) {
   const title = buildSeoTitle(video.title, ' | چارت مسترز')
   const videoTitle = cleanSeoText(video.title)
   const details = cleanSeoText(video.description)
-  const description = (`${videoTitle.slice(0, 65)}؛ آموزش ترید با زیرنویس فارسی و ترجمه روان در چارت مسترز.${details ? ' ' + details : ''}`).slice(0, 160)
+  const description = (details.length >= 70
+    ? details
+    : `${videoTitle}؛ آموزش ترید با زیرنویس فارسی و ترجمه روان در چارت مسترز. ${details}`
+  ).slice(0, 160)
   const canonical = new URL(path, 'https://www.chartmasters.top').toString()
   let output = html.replace(/<title>[\s\S]*?<\/title>/i, '<title>' + escapeHtml(title) + '</title>')
 

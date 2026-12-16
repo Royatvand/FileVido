@@ -100,6 +100,11 @@ function VideoPage({ videoId }) {
   } : null)
 
   useEffect(() => {
+    if (!video?.id) return
+    document.querySelector('[data-seo-fallback="true"]')?.remove()
+  }, [video?.id])
+
+  useEffect(() => {
     if (!databaseVideo?.id) return
     let active = true
     async function trackUserLearning() {

@@ -28,12 +28,14 @@ function buildSeoTitle(value, suffix) {
   return text.slice(0, maxLength - 1).trimEnd() + '…' + suffix
 }
 
-function addSeoFallback(html, { title, description }) {
+function addSeoFallback(html, { title, description }, outsideRoot = false) {
   const fallback = '<main class="seo-fallback" data-seo-fallback="true"><article><h1>' +
     escapeHtml(title) + '</h1><p>' + escapeHtml(description) +
     '</p><a href="/videos">مشاهده آرشیو آموزش‌ها</a></article></main>'
+  if (outsideRoot) return html.replace('<div id="root">', fallback + '<div id="root">')
   return html.replace(/<div id="root">[\s\S]*?<\/div>/, '<div id="root">' + fallback + '</div>')
 }
+
 const STATIC_SEO = {
   '/': {
     title: 'زیرنویس فارسی آموزش ترید | ویدیوهای ترجمه‌شده ترید - چارت مسترز',
@@ -124,7 +126,10 @@ function addVideoMetadata(html, video, path) {
   const title = buildSeoTitle(video.title, ' | چارت مسترز')
   const videoTitle = cleanSeoText(video.title)
   const details = cleanSeoText(video.description)
-  const description = (`${videoTitle.slice(0, 65)}؛ آموزش ترید با زیرنویس فارسی و ترجمه روان در چارت مسترز.${details ? ' ' + details : ''}`).slice(0, 160)
+  const description = (details.length >= 70
+    ? details
+    : `${videoTitle}؛ آموزش ترید با زیرنویس فارسی و ترجمه روان در چارت مسترز. ${details}`
+  ).slice(0, 160)
   const canonical = new URL(path, 'https://www.chartmasters.top').toString()
   let output = html.replace(/<title>[\s\S]*?<\/title>/i, '<title>' + escapeHtml(title) + '</title>')
 
@@ -176,7 +181,7 @@ function addVideoMetadata(html, video, path) {
     url: canonical,
   }
   const schemaTag = '<script type="application/ld+json" data-video-schema="true">' + JSON.stringify(schema).replace(/</g, '\\u003c') + '</script>'
-  return addSeoFallback(output.replace('</head>', '  ' + schemaTag + '\n</head>'), { title: video.title, description })
+  return addSeoFallback(output.replace('</head>', '  ' + schemaTag + '\n</head>'), { title: video.title, description }, true)
 }
 
 async function getPublishedCourse(id) {

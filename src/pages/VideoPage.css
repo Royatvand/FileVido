@@ -135,3 +135,41 @@
   font-size: 11px;
   line-height: 1.8;
 }
+
+/* Keep long course playlists inside the viewport; only the lesson list scrolls. */
+@media (min-width: 761px) {
+  .playlist-panel {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 44px);
+  }
+  .playlist-panel-heading {
+    flex: 0 0 auto;
+  }
+  .playlist-lessons {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(140,242,177,.28) transparent;
+  }
+  .playlist-lessons::-webkit-scrollbar {
+    width: 6px;
+  }
+  .playlist-lessons::-webkit-scrollbar-thumb {
+    border-radius: 10px;
+    background: rgba(140,242,177,.28);
+  }
+}
+@media (max-width: 760px) {
+  .playlist-panel {
+    display: block;
+    max-height: none;
+  }
+  .playlist-lessons {
+    flex: none;
+    min-height: 0;
+    overflow: visible;
+  }
+}

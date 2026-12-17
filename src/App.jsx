@@ -5,6 +5,7 @@ import NotFound from './pages/NotFound'
 import VideosSection from './components/VideosSection'
 import HomeIndicators from './components/HomeIndicators'
 import HomeInterviews from './components/HomeInterviews'
+import HomeStyles from './components/HomeStyles'
 import BannerSlider from './components/BannerSlider'
 import GClubIntro from './components/GClubIntro'
 import AnimatedText from './components/animated/AnimatedText'
@@ -216,6 +217,7 @@ function App() {
           </section>
           <GClubIntro />
           <BannerSlider />
+          <HomeStyles />
           <VideosSection />
           <HomeInterviews />
           <HomeIndicators />

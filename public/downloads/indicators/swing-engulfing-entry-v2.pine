@@ -1,0 +1,252 @@
+//@version=5
+indicator("Swing + Engulfing Entry v2", shorttitle="Swing Engulf", overlay=true, max_boxes_count=500, max_lines_count=500, max_labels_count=500)
+
+// Swing: fresh N-bar high/low; first engulfing candle after it can trigger entry.
+// Inputs
+grpSw = "Swing (high / low)"
+swingLen = input.int(10, "Swing length (N-bar high / low)", minval=2, group=grpSw, tooltip="A swing low is marked when a candle makes the lowest low of the last N bars (swing high: highest high).")
+maxBarsAfter = input.int(1, "Max bars between swing candle and engulfing (0 = no limit)", minval=0, group=grpSw)
+showSwing = input.bool(true, "Mark swing high / low", group=grpSw)
+
+grpEng = "Engulfing candle"
+engMode = input.string("Body engulfs body", "Engulfing type", options=["Body engulfs body", "Close beyond previous range", "Body engulfs full range"], group=grpEng)
+
+grpBrk = "Multi-candle top / bottom (break)"
+useBreak = input.bool(false, "Also signal the break of the swing candle", group=grpBrk)
+breakWait = input.int(5, "Max bars to wait for the break", minval=1, group=grpBrk)
+
+grpBig = "Oversized signal candle filter"
+useBig = input.bool(true, "Skip oversized (master) signal candle", group=grpBig)
+bigBasis = input.string("Range (high-low)", "Measure", options=["Range (high-low)", "Body"], group=grpBig)
+bigMult = input.float(2.0, "Skip if bigger than ... x ATR", minval=0.5, step=0.1, group=grpBig)
+atrLen = input.int(14, "ATR length", minval=1, group=grpBig)
+
+grpTr = "Stop loss / target"
+slMode = input.string("Swing extreme", "Stop loss behind", options=["Swing extreme", "Engulf + previous candle"], group=grpTr)
+slBufPips = input.float(0.0, "Stop distance from the wick (pips)", minval=0, step=0.5, group=grpTr)
+tpMode = input.string("Opposite swing", "Target", options=["R multiple", "Opposite swing"], group=grpTr)
+rr = input.float(3.0, "Reward : Risk (R multiple mode)", minval=0.1, step=0.1, group=grpTr)
+minSl = input.float(0.0, "Min SL distance (price units, 0 = off)", minval=0, step=0.1, group=grpTr)
+maxSl = input.float(0.0, "Max SL distance (price units, 0 = off)", minval=0, step=0.1, group=grpTr)
+
+grpVis = "Display"
+showBoxes = input.bool(true, "Show SL / TP boxes on every signal", group=grpVis)
+showZZ = input.bool(true, "Draw swing-to-swing lines", group=grpVis)
+showPanel = input.bool(true, "Show Persian panel", group=grpVis)
+panelPos = input.string("Top Right", "Panel position", options=["Top Left", "Top Right", "Bottom Left", "Bottom Right"], group=grpVis)
+buyCol = input.color(#26a69a, "Buy color", group=grpVis)
+sellCol = input.color(#ef5350, "Sell color", group=grpVis)
+
+grpTime = "Trading hours filter"
+useTime = input.bool(false, "Only signal inside these hours", group=grpTime)
+tz = input.string("Asia/Tehran", "Time zone of the hours", group=grpTime)
+sess1 = input.session("1030-1930", "Session 1", group=grpTime)
+useSess2 = input.bool(false, "Use session 2", group=grpTime)
+sess2 = input.session("2000-2330", "Session 2", group=grpTime)
+showSessBg = input.bool(true, "Tint the allowed hours", group=grpTime)
+
+bool inS1 = not na(time(timeframe.period, sess1, tz))
+bool inS2 = useSess2 and not na(time(timeframe.period, sess2, tz))
+bool timeOk = not useTime or inS1 or inS2
+bgcolor(useTime and showSessBg and timeOk ? color.new(color.blue, 93) : na, title="Allowed hours")
+
+float prevLowest = ta.lowest(low, swingLen)[1]
+float prevHighest = ta.highest(high, swingLen)[1]
+bool newLow = low < prevLowest
+bool newHigh = high > prevHighest
+
+bool bullEng = false
+bool bearEng = false
+if engMode == "Body engulfs body"
+    bullEng := close > open and close[1] < open[1] and open <= close[1] and close >= open[1]
+    bearEng := close < open and close[1] > open[1] and open >= close[1] and close <= open[1]
+else if engMode == "Close beyond previous range"
+    bullEng := close > open and close > high[1]
+    bearEng := close < open and close < low[1]
+else
+    bullEng := close > open and open <= low[1] and close >= high[1]
+    bearEng := close < open and open >= high[1] and close <= low[1]
+
+var int armed = 0
+var float swPx = na
+var int swBar = na
+var float oppPx = na
+var float swHi = na
+var float swLo = na
+
+float point = syminfo.mintick
+float buf = slBufPips * 10.0 * point
+bool longSig = false
+bool shortSig = false
+bool consumed = false
+float sigSl = na
+float sigTp = na
+
+int waitMax = maxBarsAfter == 0 ? 0 : (useBreak ? math.max(maxBarsAfter, breakWait) : maxBarsAfter)
+if armed != 0 and waitMax > 0 and bar_index - swBar > waitMax
+    armed := 0
+
+int prevArmed = armed
+int swAge = armed != 0 ? bar_index - swBar : 0
+bool engOk = maxBarsAfter == 0 or swAge <= maxBarsAfter
+bool brkOk = useBreak and swAge <= breakWait
+float atrPrev = ta.atr(atrLen)[1]
+float candleSz = bigBasis == "Body" ? math.abs(close - open) : high - low
+bool bigCandle = useBig and not na(atrPrev) and candleSz > bigMult * atrPrev
+bool skippedBig = false
+bool isBrk = false
+
+if prevArmed == 1
+    swPx := math.min(swPx, low)
+    bool engNow = bullEng and engOk
+    bool brkNow = brkOk and close > swHi and not engNow
+    if engNow or brkNow
+        consumed := true
+        armed := 0
+        float sl = (slMode == "Swing extreme" ? swPx : math.min(low, low[1])) - buf
+        float dist = close - sl
+        float tp = tpMode == "R multiple" ? close + rr * dist : oppPx
+        if bigCandle
+            skippedBig := true
+        else if dist > 0 and (minSl == 0 or dist >= minSl) and (maxSl == 0 or dist <= maxSl) and tp > close
+            longSig := true
+            sigSl := sl
+            sigTp := tp
+            isBrk := brkNow
+else if prevArmed == -1
+    swPx := math.max(swPx, high)
+    bool engNow = bearEng and engOk
+    bool brkNow = brkOk and close < swLo and not engNow
+    if engNow or brkNow
+        consumed := true
+        armed := 0
+        float sl = (slMode == "Swing extreme" ? swPx : math.max(high, high[1])) + buf
+        float dist = sl - close
+        float tp = tpMode == "R multiple" ? close - rr * dist : oppPx
+        if bigCandle
+            skippedBig := true
+        else if dist > 0 and (minSl == 0 or dist >= minSl) and (maxSl == 0 or dist <= maxSl) and tp < close
+            shortSig := true
+            sigSl := sl
+            sigTp := tp
+            isBrk := brkNow
+
+var int zzDir = 0
+var float zzPx = na
+var int zzBar = na
+var line zzLine = na
+
+if not consumed
+    int newDir = newLow and not newHigh ? 1 : newHigh and not newLow ? -1 : 0
+    float newPx = newDir == 1 ? low : high
+    if newDir != 0
+        if zzDir == newDir
+            if showZZ and not na(zzLine)
+                line.set_xy2(zzLine, time, newPx)
+        else if showZZ and not na(zzPx)
+            zzLine := line.new(zzBar, zzPx, time, newPx, xloc=xloc.bar_time, color=color.new(color.gray, 20), width=1, style=line.style_dashed)
+        zzDir := newDir
+        zzPx := newPx
+        zzBar := time
+    if newLow and not newHigh
+        armed := 1
+        swPx := low
+        swHi := high
+        swBar := bar_index
+        oppPx := prevHighest
+    else if newHigh and not newLow
+        armed := -1
+        swPx := high
+        swLo := low
+        swBar := bar_index
+        oppPx := prevLowest
+    else if newLow and newHigh
+        armed := 0
+
+bool buySig = longSig and barstate.isconfirmed and timeOk
+bool sellSig = shortSig and barstate.isconfirmed and timeOk
+
+plotshape(showSwing and newLow and not newHigh and not consumed, "Swing low", style=shape.circle, location=location.belowbar, color=color.new(buyCol, 30), size=size.tiny)
+plotshape(showSwing and newHigh and not newLow and not consumed, "Swing high", style=shape.circle, location=location.abovebar, color=color.new(sellCol, 30), size=size.tiny)
+plotshape(buySig and not isBrk, "Buy", style=shape.arrowup, location=location.belowbar, color=buyCol, size=size.normal)
+plotshape(buySig and isBrk, "Buy (break)", style=shape.triangleup, location=location.belowbar, color=buyCol, size=size.small, text="BRK", textcolor=buyCol)
+plotshape(skippedBig and barstate.isconfirmed ? close : na, "Skipped (oversized candle)", style=shape.xcross, location=location.absolute, color=color.new(color.gray, 20), size=size.tiny)
+plotshape(sellSig and not isBrk, "Sell", style=shape.arrowdown, location=location.abovebar, color=sellCol, size=size.normal)
+plotshape(sellSig and isBrk, "Sell (break)", style=shape.triangledown, location=location.abovebar, color=sellCol, size=size.small, text="BRK", textcolor=sellCol)
+
+var array<box> tbSl = array.new<box>()
+var array<box> tbTp = array.new<box>()
+var array<float> tbSlP = array.new<float>()
+var array<float> tbTpP = array.new<float>()
+var array<int> tbDir = array.new<int>()
+
+if barstate.isconfirmed and array.size(tbDir) > 0
+    for k = array.size(tbDir) - 1 to 0
+        box.set_right(array.get(tbSl, k), time)
+        box.set_right(array.get(tbTp, k), time)
+        int d = array.get(tbDir, k)
+        bool hitSl = d == 1 ? low <= array.get(tbSlP, k) : high >= array.get(tbSlP, k)
+        bool hitTp = d == 1 ? high >= array.get(tbTpP, k) : low <= array.get(tbTpP, k)
+        if hitSl or hitTp
+            array.remove(tbSl, k)
+            array.remove(tbTp, k)
+            array.remove(tbSlP, k)
+            array.remove(tbTpP, k)
+            array.remove(tbDir, k)
+
+if showBoxes and (buySig or sellSig)
+    array.push(tbSl, box.new(time, buySig ? close : sigSl, time_close, buySig ? sigSl : close, xloc=xloc.bar_time, bgcolor=color.new(color.red, 80), border_color=na))
+    array.push(tbTp, box.new(time, buySig ? sigTp : close, time_close, buySig ? close : sigTp, xloc=xloc.bar_time, bgcolor=color.new(color.lime, 80), border_color=na))
+    array.push(tbSlP, sigSl)
+    array.push(tbTpP, sigTp)
+    array.push(tbDir, buySig ? 1 : -1)
+
+alertcondition(buySig, "Buy: swing low + engulfing", "Swing low marked and bullish engulfing closed")
+alertcondition(sellSig, "Sell: swing high + engulfing", "Swing high marked and bearish engulfing closed")
+
+var bool lastBrk = false
+var int lastDir = 0
+var int lastBar = na
+var float lastSlDist = na
+var float lastRR = na
+if buySig
+    lastBrk := isBrk
+    lastDir := 1
+    lastBar := bar_index
+    lastSlDist := close - sigSl
+    lastRR := (sigTp - close) / (close - sigSl)
+if sellSig
+    lastBrk := isBrk
+    lastDir := -1
+    lastBar := bar_index
+    lastSlDist := sigSl - close
+    lastRR := (close - sigTp) / (sigSl - close)
+
+var table pnl = table.new(position.top_right, 2, 8, border_width=1)
+if showPanel and barstate.islast
+    table.delete(pnl)
+    tpos = panelPos == "Top Left" ? position.top_left : panelPos == "Top Right" ? position.top_right : panelPos == "Bottom Left" ? position.bottom_left : position.bottom_right
+    pnl := table.new(tpos, 2, 8, border_width=1, frame_color=color.new(color.gray, 40), frame_width=1)
+    color bg = color.new(#1c1c26, 0)
+    color lblCol = color.silver
+    string stTxt = armed == 1 ? "کف ثبت شد ← منتظر اینگالف صعودی" : armed == -1 ? "سقف ثبت شد ← منتظر اینگالف نزولی" : "منتظر کف / سقف جدید"
+    color stCol = armed == 1 ? color.lime : armed == -1 ? color.red : color.gray
+    string swTxt = armed == 0 or na(swPx) ? "-" : str.tostring(swPx, format.mintick) + "  (" + str.tostring(bar_index - swBar) + " کندل پیش)"
+    string lastTxt = lastDir == 0 ? "ندارد" : (lastDir == 1 ? "خرید" : "فروش") + (lastBrk ? " [شکست]" : "") + " (" + str.tostring(bar_index - lastBar) + " کندل پیش)"
+    color lastCol = lastDir == 1 ? color.lime : lastDir == -1 ? color.red : color.gray
+    table.cell(pnl, 0, 0, "سوئینگ + اینگالف   " + syminfo.ticker + " " + timeframe.period, text_color=color.red, bgcolor=color.new(#2c2c3e, 0), text_size=size.small)
+    table.merge_cells(pnl, 0, 0, 1, 0)
+    table.cell(pnl, 0, 1, "وضعیت", text_color=lblCol, bgcolor=bg, text_size=size.small)
+    table.cell(pnl, 1, 1, stTxt, text_color=stCol, bgcolor=bg, text_size=size.small)
+    table.cell(pnl, 0, 2, "قیمت کف / سقف", text_color=lblCol, bgcolor=bg, text_size=size.small)
+    table.cell(pnl, 1, 2, swTxt, text_color=color.white, bgcolor=bg, text_size=size.small)
+    table.cell(pnl, 0, 3, "آخرین سیگنال", text_color=lblCol, bgcolor=bg, text_size=size.small)
+    table.cell(pnl, 1, 3, lastTxt, text_color=lastCol, bgcolor=bg, text_size=size.small)
+    table.cell(pnl, 0, 4, "فاصله SL آخرین سیگنال", text_color=lblCol, bgcolor=bg, text_size=size.small)
+    table.cell(pnl, 1, 4, na(lastSlDist) ? "-" : str.tostring(lastSlDist, format.mintick), text_color=color.white, bgcolor=bg, text_size=size.small)
+    table.cell(pnl, 0, 5, "R:R آخرین سیگنال", text_color=lblCol, bgcolor=bg, text_size=size.small)
+    table.cell(pnl, 1, 5, na(lastRR) ? "-" : "1 : " + str.tostring(lastRR, "#.##"), text_color=color.white, bgcolor=bg, text_size=size.small)
+    table.cell(pnl, 0, 6, "طول سوئینگ / نوع اینگالف", text_color=lblCol, bgcolor=bg, text_size=size.small)
+    table.cell(pnl, 1, 6, str.tostring(swingLen) + " | " + (engMode == "Body engulfs body" ? "بدنه روی بدنه" : engMode == "Close beyond previous range" ? "کلوز بیرون رنج قبل" : "بدنه روی کل رنج"), text_color=color.white, bgcolor=bg, text_size=size.small)
+    table.cell(pnl, 0, 7, "فیلتر ساعت", text_color=lblCol, bgcolor=bg, text_size=size.small)
+    table.cell(pnl, 1, 7, not useTime ? "خاموش" : (timeOk ? "داخل ساعت مجاز" : "خارج از ساعت مجاز"), text_color=not useTime ? color.gray : (timeOk ? color.lime : color.orange), bgcolor=bg, text_size=size.small)

@@ -1,0 +1,260 @@
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/ MPL-2.0
+//@version=6
+indicator("CHoCH Sweep", "CHoCH Sweep", overlay = true, max_lines_count = 500, max_labels_count = 500)
+
+// --- Constants ---
+MAX_LOOKBACK  = 500
+STAGE_NONE   = 0
+STAGE_SWEEP  = 1
+STAGE_BREAK  = 2
+MODE_ATR     = "ATR Stop + ATR Target"
+MODE_SWEEP   = "Sweep Stop + ATR Target"
+FILL_TRANSP  = 85
+GROUP_STRUCT = "Market Structure"
+GROUP_SETUP  = "Sweep Setup"
+GROUP_RISK   = "Stop Loss / Take Profit"
+GROUP_STYLE  = "Style"
+
+// --- Inputs ---
+swingLenInput  = input.int(5, "Swing Length", minval = 2, group = GROUP_STRUCT, tooltip = "Bars on each side needed to confirm a swing high or low. Higher values keep only the larger structure.")
+showBosInput   = input.bool(true, "Show BOS", group = GROUP_STRUCT, tooltip = "Also draw trend-continuation breaks (BOS). Only CHoCH breaks arm a sweep setup.")
+showChochInput = input.bool(true, "Show CHoCH", group = GROUP_STRUCT, tooltip = "Draw the change of character (structure shift) that arms a setup.")
+maxBarsInput   = input.int(100, "Setup Expiry (bars)", minval = 1, group = GROUP_SETUP, tooltip = "A setup is dropped if its next step (the sweep, then the close back through the CHoCH level) has not happened within this many bars.")
+showPendInput  = input.bool(true, "Show Pending Levels", group = GROUP_SETUP, tooltip = "Draw dotted lines on the level waiting to be swept, then on the CHoCH level that has to be closed through for the signal.")
+riskModeInput  = input.string(MODE_ATR, "Exit Mode", options = [MODE_ATR, MODE_SWEEP], group = GROUP_RISK, tooltip = "ATR Stop + ATR Target: both exits are ATR distances from the signal close. Sweep Stop + ATR Target: the stop goes beyond the sweep wick, the target stays an ATR distance from the signal close.")
+atrLenInput    = input.int(14, "ATR Length", minval = 1, group = GROUP_RISK, tooltip = "Length of the ATR used for the stop, the target and the sweep buffer.")
+slMultInput    = input.float(1.5, "Stop ATR Multiplier", minval = 0.1, step = 0.1, group = GROUP_RISK, tooltip = "Stop distance from the signal close, in ATRs. Only used in the ATR Stop mode.")
+tpMultInput    = input.float(3.0, "Target ATR Multiplier", minval = 0.1, step = 0.1, group = GROUP_RISK, tooltip = "Target distance from the signal close, in ATRs. Used in both modes.")
+bufMultInput   = input.float(0.0, "Sweep Stop Buffer (ATR)", minval = 0.0, step = 0.05, group = GROUP_RISK, tooltip = "Extra room beyond the sweep wick, in ATRs. Only used in the Sweep Stop mode. 0 puts the stop exactly on the wick.")
+bullColorInput = input.color(#089981, "Bullish", group = GROUP_STYLE, tooltip = "Color of bullish breaks and sweeps.")
+bearColorInput = input.color(#f23645, "Bearish", group = GROUP_STYLE, tooltip = "Color of bearish breaks and sweeps.")
+tpColorInput   = input.color(#089981, "Take Profit", group = GROUP_STYLE, tooltip = "Color of the take profit line and zone.")
+slColorInput   = input.color(#f23645, "Stop Loss", group = GROUP_STYLE, tooltip = "Color of the stop loss line and zone.")
+
+// --- Types ---
+type Setup
+    int stage = 0
+    float target
+    int tgtBar
+    int startBar
+    float trig
+    int trigBar
+    float sweepExt
+    line liqLine
+    line sweepLine
+    label sweepLbl
+    line trigLine
+
+// --- Functions ---
+findExtreme(int fromBar, bool isHigh) =>
+    int n = math.max(math.min(bar_index - fromBar, MAX_LOOKBACK), 0)
+    float p = isHigh ? high : low
+    int b = bar_index
+    for i = 0 to n
+        float v = isHigh ? high[i] : low[i]
+        if not na(v) and (isHigh ? v > p : v < p)
+            p := v
+            b := bar_index - i
+    [p, b]
+
+drawBreak(int fromBar, float price, string txt, bool isBull, color col) =>
+    line.new(fromBar, price, bar_index, price, color = col, style = line.style_solid)
+    label.new(int(math.avg(fromBar, bar_index)), price, txt, color = color(na), textcolor = col, style = isBull ? label.style_label_down : label.style_label_up, size = size.tiny)
+
+clearSetup(Setup s) =>
+    if not na(s.liqLine)
+        s.liqLine.delete()
+    if not na(s.trigLine)
+        s.trigLine.delete()
+    if not na(s.sweepLine)
+        s.sweepLine.delete()
+    if not na(s.sweepLbl)
+        s.sweepLbl.delete()
+    s.liqLine := na
+    s.trigLine := na
+    s.sweepLine := na
+    s.sweepLbl := na
+    s.stage := STAGE_NONE
+
+armSetup(Setup s, float price, int priceBar, float chochLevel, color col) =>
+    clearSetup(s)
+    s.stage := STAGE_SWEEP
+    s.target := price
+    s.tgtBar := priceBar
+    s.startBar := bar_index
+    s.trig := chochLevel
+    s.trigBar := bar_index
+    s.sweepExt := na
+    s.liqLine := showPendInput ? line.new(priceBar, price, bar_index, price, color = col, style = line.style_dotted) : na
+
+processSetup(Setup s, bool isBear, color col) =>
+    bool swept = false
+    bool signal = false
+    if s.stage != STAGE_NONE and bar_index > s.startBar
+        bool wickBeyond = isBear ? high > s.target : low < s.target
+        bool closeInside = isBear ? close < s.target : close > s.target
+        bool closeBeyond = isBear ? close > s.target : close < s.target
+        bool expired = bar_index - s.startBar > maxBarsInput
+        if s.stage == STAGE_SWEEP
+            if wickBeyond and closeInside
+                swept := true
+                if not na(s.liqLine)
+                    s.liqLine.delete()
+                s.liqLine := na
+                s.sweepLine := line.new(s.tgtBar, s.target, bar_index, s.target, color = col, style = line.style_dashed)
+                s.sweepLbl := label.new(int(math.avg(s.tgtBar, bar_index)), s.target, "SWEEP", color = color(na), textcolor = col, style = isBear ? label.style_label_down : label.style_label_up, size = size.tiny)
+                s.sweepExt := isBear ? high : low
+                s.startBar := bar_index
+                s.stage := STAGE_BREAK
+                s.trigLine := showPendInput ? line.new(s.trigBar, s.trig, bar_index, s.trig, color = col, style = line.style_dotted) : na
+            else if closeBeyond or expired
+                clearSetup(s)
+            else if not na(s.liqLine)
+                s.liqLine.set_x2(bar_index)
+        else if s.stage == STAGE_BREAK
+            s.sweepExt := isBear ? math.max(s.sweepExt, high) : math.min(s.sweepExt, low)
+            bool trigBreak = isBear ? close < s.trig : close > s.trig
+            if trigBreak
+                signal := true
+                if not na(s.trigLine)
+                    s.trigLine.delete()
+                s.trigLine := na
+                s.sweepLine := na
+                s.sweepLbl := na
+                s.stage := STAGE_NONE
+            else if closeBeyond or expired
+                clearSetup(s)
+            else if not na(s.trigLine)
+                s.trigLine.set_x2(bar_index)
+    [swept, signal]
+
+// --- Swings ---
+var float swingHigh = na
+var int swingHighBar = na
+var bool highCrossed = false
+var float swingLow = na
+var int swingLowBar = na
+var bool lowCrossed = false
+var int trend = 0
+
+float ph = ta.pivothigh(swingLenInput, swingLenInput)
+float pl = ta.pivotlow(swingLenInput, swingLenInput)
+float atr = ta.atr(atrLenInput)
+
+if not na(ph)
+    swingHigh := ph
+    swingHighBar := bar_index - swingLenInput
+    highCrossed := false
+if not na(pl)
+    swingLow := pl
+    swingLowBar := bar_index - swingLenInput
+    lowCrossed := false
+
+// --- Setups ---
+var Setup bullSetup = Setup.new()
+var Setup bearSetup = Setup.new()
+
+bool bullChoch = false
+bool bearChoch = false
+bool bullSignal = false
+bool bearSignal = false
+
+// --- Structure breaks ---
+bool bullBreak = barstate.isconfirmed and not na(swingHigh) and not highCrossed and close > swingHigh
+bool bearBreak = barstate.isconfirmed and not na(swingLow) and not lowCrossed and close < swingLow
+
+if bullBreak
+    bullChoch := trend == -1
+    highCrossed := true
+    trend := 1
+    if bullChoch ? showChochInput : showBosInput
+        drawBreak(swingHighBar, swingHigh, bullChoch ? "CHoCH" : "BOS", true, bullColorInput)
+    if bullChoch
+        clearSetup(bearSetup)
+        [p, b] = findExtreme(swingHighBar, false)
+        armSetup(bullSetup, p, b, swingHigh, bullColorInput)
+
+if bearBreak
+    bearChoch := trend == 1
+    lowCrossed := true
+    trend := -1
+    if bearChoch ? showChochInput : showBosInput
+        drawBreak(swingLowBar, swingLow, bearChoch ? "CHoCH" : "BOS", false, bearColorInput)
+    if bearChoch
+        clearSetup(bullSetup)
+        [p, b] = findExtreme(swingLowBar, true)
+        armSetup(bearSetup, p, b, swingLow, bearColorInput)
+
+// --- Sweep and signal events ---
+if barstate.isconfirmed
+    [sw1, sg1] = processSetup(bullSetup, false, bullColorInput)
+    bullSignal := sg1
+    [sw2, sg2] = processSetup(bearSetup, true, bearColorInput)
+    bearSignal := sg2
+
+// --- Indicator-side trade and level projection ---
+var int simDirection = 0
+var int pendingDirection = 0
+var int pendingSignalBar = na
+var float stopLvl = na
+var float tgtLvl = na
+var float entryLvl = na
+
+float entryPlot = na
+float stopPlot = na
+float tgtPlot = na
+bool longEntryMark = false
+bool shortEntryMark = false
+
+if barstate.isconfirmed
+    // Match the strategy's next-bar market entry timing.
+    if simDirection == 0 and pendingDirection != 0 and bar_index > pendingSignalBar
+        simDirection := pendingDirection
+        pendingDirection := 0
+        entryLvl := open
+
+    bool exitedThisBar = false
+    if simDirection != 0
+        bool stopHit = simDirection == 1 ? low <= stopLvl : high >= stopLvl
+        bool targetHit = simDirection == 1 ? high >= tgtLvl : low <= tgtLvl
+        // If both levels trade inside one candle, resolve conservatively at the stop.
+        exitedThisBar := stopHit or targetHit
+        entryPlot := entryLvl
+        stopPlot := stopLvl
+        tgtPlot := tgtLvl
+        if exitedThisBar
+            simDirection := 0
+
+    if simDirection == 0 and pendingDirection == 0 and not na(atr)
+        bool isSweepMode = riskModeInput == MODE_SWEEP
+        if bullSignal
+            float sweepStop = nz(bullSetup.sweepExt, bullSetup.target) - atr * bufMultInput
+            stopLvl := math.round_to_mintick(isSweepMode ? sweepStop : close - atr * slMultInput)
+            tgtLvl := math.round_to_mintick(close + atr * tpMultInput)
+            pendingDirection := 1
+            pendingSignalBar := bar_index
+            longEntryMark := true
+        else if bearSignal
+            float sweepStop = nz(bearSetup.sweepExt, bearSetup.target) + atr * bufMultInput
+            stopLvl := math.round_to_mintick(isSweepMode ? sweepStop : close + atr * slMultInput)
+            tgtLvl := math.round_to_mintick(close - atr * tpMultInput)
+            pendingDirection := -1
+            pendingSignalBar := bar_index
+            shortEntryMark := true
+
+// --- Signal badges ---
+if longEntryMark
+    label.new(bar_index, low, "↑", yloc = yloc.belowbar, color = bullColorInput, textcolor = chart.bg_color, style = label.style_label_up, size = size.normal)
+if shortEntryMark
+    label.new(bar_index, high, "↓", yloc = yloc.abovebar, color = bearColorInput, textcolor = chart.bg_color, style = label.style_label_down, size = size.normal)
+
+// --- Visuals ---
+entryPlotId = plot(entryPlot, "Entry", color.new(chart.fg_color, 50), style = plot.style_linebr)
+tgtPlotId = plot(tgtPlot, "Take Profit", tpColorInput, style = plot.style_linebr)
+stopPlotId = plot(stopPlot, "Stop Loss", slColorInput, style = plot.style_linebr)
+fill(entryPlotId, tgtPlotId, color.new(tpColorInput, FILL_TRANSP), "Take Profit Zone")
+fill(entryPlotId, stopPlotId, color.new(slColorInput, FILL_TRANSP), "Stop Loss Zone")
+
+// --- Alerts ---
+alertcondition(longEntryMark, "Long Signal", "Long CHoCH + liquidity sweep signal on {{ticker}}")
+alertcondition(shortEntryMark, "Short Signal", "Short CHoCH + liquidity sweep signal on {{ticker}}")

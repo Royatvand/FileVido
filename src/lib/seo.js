@@ -10,7 +10,7 @@ function upsertMeta(attribute, key, content) {
   element.setAttribute('content', content)
 }
 
-export function setPageSeo({ title, description, path = '/', image } = {}) {
+export function setPageSeo({ title, description, path = '/', image = '/og-default.png' } = {}) {
   const pageTitle = title || 'چارت مسترز | ChartMasters'
   const pageDescription = description || 'ویدیوهای آموزش ترید با زیرنویس فارسی و ترجمه آموزش‌های بازارهای مالی.'
   const canonicalUrl = new URL(path, SITE_URL).toString()
@@ -19,6 +19,7 @@ export function setPageSeo({ title, description, path = '/', image } = {}) {
   upsertMeta('name', 'description', pageDescription)
   upsertMeta('property', 'og:type', 'website')
   upsertMeta('property', 'og:site_name', 'ChartMasters')
+  upsertMeta('property', 'og:locale', 'fa_IR')
   upsertMeta('property', 'og:title', pageTitle)
   upsertMeta('property', 'og:description', pageDescription)
   upsertMeta('property', 'og:url', canonicalUrl)

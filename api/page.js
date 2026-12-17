@@ -1,6 +1,19 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { videos as demoVideos } from '../src/data/videos.js'
+import { videos as demoVideos, getAparatEmbedUrl } from '../src/data/videos.js'
+import { INDICATOR_PLATFORMS } from '../src/lib/indicators.js'
+
+const SITE_URL = 'https://www.chartmasters.top'
+const DEFAULT_OG_IMAGE = SITE_URL + '/og-default.png'
+
+// «12:30» یا «01:05:00» را به قالب ISO 8601 (مثلاً PT12M30S) برای VideoObject تبدیل می‌کند
+function toIsoDuration(value = '') {
+  const parts = String(value).trim().split(':').map(Number)
+  if (parts.length < 2 || parts.length > 3 || parts.some((n) => !Number.isFinite(n) || n < 0)) return undefined
+  const [h, m, s] = parts.length === 3 ? parts : [0, parts[0], parts[1]]
+  if (h + m + s === 0) return undefined
+  return 'PT' + (h ? h + 'H' : '') + (m ? m + 'M' : '') + (s ? s + 'S' : '')
+}
 
 const PRIVATE_PATH = /^\/(login|oauth\/consent|dashboard(\/|$)|admin)/
 const STATIC_PAGES = new Set(['/', '/videos', '/chart', '/indicators', '/about', '/login', '/oauth/consent', '/dashboard', '/dashboard/favorites', '/dashboard/history', '/dashboard/courses', '/dashboard/progress', '/dashboard/profile', '/dashboard/support', '/admin', '/admin/login'])
@@ -89,6 +102,9 @@ function addStaticPageSeo(html, path) {
   setMeta('property', 'og:url', canonical)
   setMeta('name', 'twitter:title', page.title)
   setMeta('name', 'twitter:description', page.description)
+  setMeta('property', 'og:image', DEFAULT_OG_IMAGE)
+  setMeta('name', 'twitter:image', DEFAULT_OG_IMAGE)
+  setMeta('name', 'twitter:card', 'summary_large_image')
 
   const canonicalTag = '<link rel="canonical" href="' + escapeHtml(canonical) + '" />'
   const canonicalStart = output.indexOf('<link rel="canonical"')
@@ -97,6 +113,14 @@ function addStaticPageSeo(html, path) {
     output = output.slice(0, canonicalStart) + canonicalTag + output.slice(canonicalEnd)
   } else {
     output = output.replace('</head>', '  ' + canonicalTag + '\n</head>')
+  }
+
+  if (path === '/') {
+    const schema = [
+      { '@context': 'https://schema.org', '@type': 'WebSite', name: 'ChartMasters', alternateName: 'چارت مسترز', url: SITE_URL + '/', inLanguage: 'fa' },
+      { '@context': 'https://schema.org', '@type': 'Organization', name: 'ChartMasters', alternateName: 'چارت مسترز', url: SITE_URL + '/', logo: SITE_URL + '/favicon-192x192.png' },
+    ]
+    output = output.replace('</head>', '  <script type="application/ld+json" data-site-schema="true">' + JSON.stringify(schema).replace(/</g, '\\u003c') + '</script>\n</head>')
   }
 
   return addSeoFallback(output, { title: page.h1, description: page.description })
@@ -112,7 +136,7 @@ async function getPublishedVideo(slug) {
   const supabaseKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY
   if (!supabaseUrl || !supabaseKey) return null
   try {
-    const url = supabaseUrl + '/rest/v1/videos?select=id,slug,title,description,cover_url,instructor,duration,created_at,status&slug=eq.' + encodeURIComponent(slug) + '&status=eq.published&limit=1'
+    const url = supabaseUrl + '/rest/v1/videos?select=id,slug,title,description,cover_url,instructor,duration,created_at,status,aparat_id&slug=eq.' + encodeURIComponent(slug) + '&status=eq.published&limit=1'
     const response = await fetch(url, { headers: { apikey: supabaseKey } })
     if (!response.ok) return null
     const rows = await response.json()
@@ -174,11 +198,13 @@ function addVideoMetadata(html, video, path) {
     '@type': 'VideoObject',
     name: video.title,
     description,
-    thumbnailUrl: video.cover_url ? [new URL(video.cover_url, 'https://www.chartmasters.top').toString()] : undefined,
+    thumbnailUrl: [video.cover_url ? new URL(video.cover_url, 'https://www.chartmasters.top').toString() : DEFAULT_OG_IMAGE],
     uploadDate: video.created_at || undefined,
     inLanguage: 'fa',
     publisher: { '@type': 'Organization', name: 'ChartMasters', url: 'https://www.chartmasters.top' },
     url: canonical,
+    embedUrl: video.aparat_id ? getAparatEmbedUrl(video.aparat_id) : undefined,
+    duration: toIsoDuration(video.duration),
   }
   const schemaTag = '<script type="application/ld+json" data-video-schema="true">' + JSON.stringify(schema).replace(/</g, '\\u003c') + '</script>'
   return addSeoFallback(output.replace('</head>', '  ' + schemaTag + '\n</head>'), { title: video.title, description }, true)
@@ -260,6 +286,85 @@ function addCourseMetadata(html, course, path) {
   return addSeoFallback(output.replace('</head>', '  ' + schemaTag + '\n</head>'), { title: course.title, description })
 }
 
+async function getPublishedIndicator(slug) {
+  const supabaseUrl = process.env.VITE_SUPABASE_URL
+  const supabaseKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY
+  if (!supabaseUrl || !supabaseKey) return null
+  try {
+    const url = supabaseUrl + '/rest/v1/indicators?select=slug,title,description,platform,version,cover_url,created_at&slug=eq.' + encodeURIComponent(slug) + '&status=eq.published&limit=1'
+    const response = await fetch(url, { headers: { apikey: supabaseKey } })
+    if (!response.ok) return null
+    const rows = await response.json()
+    return rows?.[0] || null
+  } catch {
+    return null
+  }
+}
+
+function addIndicatorMetadata(html, indicator, path) {
+  const platform = (INDICATOR_PLATFORMS[indicator.platform] || INDICATOR_PLATFORMS.other).label
+  const name = cleanSeoText(indicator.title)
+  const title = buildSeoTitle('دانلود ' + name + ' برای ' + platform, ' | چارت مسترز')
+  const details = cleanSeoText(indicator.description)
+  const description = (details.length >= 70
+    ? details
+    : ('دانلود اندیکاتور ' + name + ' برای ' + platform + ' همراه با راهنمای نصب فارسی در چارت مسترز. ' + details)
+  ).slice(0, 160)
+  const canonical = new URL(path, SITE_URL).toString()
+  const image = indicator.cover_url ? new URL(indicator.cover_url, SITE_URL).toString() : DEFAULT_OG_IMAGE
+  let output = html.replace(/<title>[\s\S]*?<\/title>/i, '<title>' + escapeHtml(title) + '</title>')
+
+  const setMeta = (attribute, key, content) => {
+    const tag = '<meta ' + attribute + '="' + key + '" content="' + escapeHtml(content) + '" />'
+    const marker = attribute + '="' + key + '"'
+    const markerIndex = output.indexOf(marker)
+    if (markerIndex >= 0) {
+      const start = output.lastIndexOf('<meta', markerIndex)
+      const end = output.indexOf('>', markerIndex) + 1
+      if (start >= 0 && end > 0) output = output.slice(0, start) + tag + output.slice(end)
+    } else {
+      output = output.replace('</head>', '  ' + tag + '\n</head>')
+    }
+  }
+
+  setMeta('name', 'description', description)
+  setMeta('property', 'og:type', 'website')
+  setMeta('property', 'og:title', title)
+  setMeta('property', 'og:description', description)
+  setMeta('property', 'og:url', canonical)
+  setMeta('property', 'og:image', image)
+  setMeta('name', 'twitter:card', 'summary_large_image')
+  setMeta('name', 'twitter:title', title)
+  setMeta('name', 'twitter:description', description)
+  setMeta('name', 'twitter:image', image)
+
+  const canonicalTag = '<link rel="canonical" href="' + escapeHtml(canonical) + '" />'
+  const canonicalStart = output.indexOf('<link rel="canonical"')
+  if (canonicalStart >= 0) {
+    const canonicalEnd = output.indexOf('>', canonicalStart) + 1
+    output = output.slice(0, canonicalStart) + canonicalTag + output.slice(canonicalEnd)
+  } else {
+    output = output.replace('</head>', '  ' + canonicalTag + '\n</head>')
+  }
+
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: indicator.title,
+    description,
+    url: canonical,
+    image,
+    applicationCategory: 'FinanceApplication',
+    operatingSystem: platform,
+    softwareVersion: indicator.version || undefined,
+    datePublished: indicator.created_at || undefined,
+    inLanguage: 'fa',
+    publisher: { '@type': 'Organization', name: 'ChartMasters', url: SITE_URL },
+  }
+  const schemaTag = '<script type="application/ld+json" data-indicator-schema="true">' + JSON.stringify(schema).replace(/</g, '\\u003c') + '</script>'
+  return addSeoFallback(output.replace('</head>', '  ' + schemaTag + '\n</head>'), { title: indicator.title, description }, true)
+}
+
 async function loadIndexHtml(request) {
   try {
     return await readFile(join(process.cwd(), 'dist', 'index.html'), 'utf8')
@@ -332,7 +437,12 @@ export default async function handler(request, response) {
       const video = await getPublishedVideo(videoMatch[1])
       if (video) html = addVideoMetadata(html, video, '/video/' + encodeURIComponent(video.slug))
     }
-    if (status === 200 && !courseMatch && !videoMatch) {
+    const indicatorMatch = normalizedPath.match(/^\/indicator\/([^/]+)$/)
+    if (status === 200 && indicatorMatch) {
+      const indicator = await getPublishedIndicator(indicatorMatch[1])
+      if (indicator) html = addIndicatorMetadata(html, indicator, '/indicator/' + encodeURIComponent(indicator.slug))
+    }
+    if (status === 200 && !courseMatch && !videoMatch && !indicatorMatch) {
       html = addStaticPageSeo(html, normalizedPath)
     }
 

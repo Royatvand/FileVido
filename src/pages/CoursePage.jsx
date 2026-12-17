@@ -8,6 +8,7 @@ function CoursePage({ courseId }) {
   const [course, setCourse] = useState(null)
   const [lessons, setLessons] = useState([])
   const [loading, setLoading] = useState(true)
+  const [expanded, setExpanded] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -22,7 +23,7 @@ function CoursePage({ courseId }) {
         const memberships = await supabase.select(
           'playlist_videos',
           '&playlist_id=eq.' + encodeURIComponent(publishedCourse.id) + '&order=position.asc',
-          'position,videos(id,slug,title,description,duration,instructor,status)',
+          'position,videos(id,slug,title,description,duration,instructor,status,cover_url)',
         )
         const publishedLessons = (memberships || [])
           .filter((item) => item.videos?.status === 'published')
@@ -89,12 +90,21 @@ function CoursePage({ courseId }) {
         {course.cover_url && <img className="course-seo-cover" src={course.cover_url} alt={`تصویر دوره ${course.title}`} />}
         <div>
           <span className="course-seo-kicker">دوره آموزشی چارت مسترز</span>
-          <h1>{course.title}</h1>
-          {course.description && <p>{course.description}</p>}
+          <h1 dir="auto">{course.title}</h1>
           <div className="course-seo-stats"><span>{lessons.length.toLocaleString('fa-IR')} جلسه آموزشی</span><span>ترجمه و محتوای فارسی</span></div>
-          {lessons[0] && <Link className="primary-button" to={`/video/${encodeURIComponent(lessons[0].slug)}`}>شروع یادگیری <span>←</span></Link>}
+          {lessons[0] && <Link className="primary-button course-start" to={`/video/${encodeURIComponent(lessons[0].slug)}`}>شروع یادگیری <span>←</span></Link>}
         </div>
       </header>
+      {course.description && (
+        <section className="course-about" aria-label="درباره دوره">
+          <p className={expanded ? 'is-open' : ''} dir="auto">{course.description}</p>
+          {course.description.length > 220 && (
+            <button type="button" className="course-about-toggle" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}>
+              {expanded ? 'نمایش کمتر' : 'ادامه توضیحات'}
+            </button>
+          )}
+        </section>
+      )}
       <section className="course-seo-lessons" aria-labelledby="course-lessons-title">
         <h2 id="course-lessons-title">جلسات دوره</h2>
         {lessons.length ? (
@@ -103,6 +113,7 @@ function CoursePage({ courseId }) {
               <li key={lesson.id}>
                 <Link to={`/video/${encodeURIComponent(lesson.slug)}`}>
                   <span className="course-lesson-number">{(index + 1).toLocaleString('fa-IR')}</span>
+                  {lesson.cover_url && <img className="course-lesson-thumb" src={lesson.cover_url} alt="" loading="lazy" />}
                   <span className="course-lesson-copy"><strong>{lesson.title}</strong>{lesson.description && <small>{lesson.description}</small>}</span>
                   {lesson.duration && <span className="course-lesson-duration">{lesson.duration}</span>}
                 </Link>

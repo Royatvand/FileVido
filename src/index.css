@@ -1379,3 +1379,24 @@ button, input, textarea, select { font-family: inherit; }
   border-color: rgba(248, 113, 113, .4);
   background: rgba(70, 20, 25, .9);
 }
+
+/* زیرمنوی «دوره‌ها» در هدر */
+.nav-courses { position: relative; }
+.nav-courses-button { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; font: inherit; font-size: 13px; cursor: pointer; }
+.nav-courses-button.open { color: #f4f8f5; }
+.nav-courses-caret { width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform .2s; }
+.nav-courses-button.open .nav-courses-caret { transform: translateY(1px) rotate(225deg); }
+.nav-courses-button:focus-visible, .courses-menu a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+.courses-menu { position: absolute; top: calc(100% + 18px); inset-inline-start: 50%; transform: translateX(50%); width: min(640px, calc(100vw - 32px)); padding: 18px 20px 14px; border: 1px solid rgba(140,242,177,.22); border-radius: 18px; background: #0b1311; box-shadow: 0 24px 70px rgba(0,0,0,.55); z-index: 30; direction: rtl; }
+.courses-menu-title { margin: 0 0 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 700; color: #eaf1ed; }
+.courses-menu ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 14px; }
+.courses-menu li a { display: flex; align-items: center; gap: 8px; padding: 9px 8px; border-bottom: 1px solid rgba(255,255,255,.05); border-radius: 8px; color: #b7c4bc; font-size: 13px; transition: background .15s, color .15s; }
+.courses-menu li a span { color: var(--accent); opacity: .6; font-size: 12px; }
+.courses-menu li a:hover { background: rgba(140,242,177,.07); color: #f4f8f5; }
+.courses-menu-all { display: inline-flex; gap: 6px; margin-top: 12px; color: var(--accent); font-size: 13px; }
+.courses-menu-all:hover { text-decoration: underline; }
+@media (max-width: 900px) {
+  .nav-courses-button { padding: 10px 2px; width: 100%; justify-content: space-between; }
+  .courses-menu { position: static; transform: none; width: 100%; margin: 4px 0 8px; padding: 12px; box-shadow: none; }
+  .courses-menu ul { grid-template-columns: repeat(2, 1fr); }
+}

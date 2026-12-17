@@ -38,7 +38,7 @@ import { initNativeAuthListener } from './lib/nativeAuth'
 import './admin.css'
 
 function App() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const path = pathname.replace(/\/+$/, '') || '/'
   const isHome = path === '/'
   const isAbout = path === '/about'
@@ -222,7 +222,7 @@ function App() {
         </main>
       ) : isVideos ? (
         <main className="main-content">
-          <VideosSection archive />
+          <VideosSection archive key={search} />
         </main>
       ) : isChart ? (
         <main className="main-content chart-main">

@@ -78,7 +78,7 @@ function CoursePage({ courseId }) {
     return () => script.remove()
   }, [course])
 
-  if (loading) return <main className="page-content course-seo-page"><p role="status">در حال بارگذاری دوره…</p></main>
+  if (loading) return <main className="page-content course-seo-page"><div className="user-dashboard-loading" role="status" aria-label="در حال بارگذاری دوره"><span className="user-dashboard-spinner" aria-hidden="true" /></div></main>
   if (!course) return <main className="page-content course-seo-page"><h1>دوره پیدا نشد</h1><Link to="/videos">بازگشت به آرشیو آموزش‌ها</Link></main>
 
   return (

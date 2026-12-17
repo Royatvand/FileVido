@@ -11,7 +11,8 @@ function escapeXml(value = '') {
 }
 
 export default async function handler(_req, res) {
-  const urls = ['/', '/videos', '/chart', '/indicators', '/about']
+  const urls = ['/', '/videos', '/chart', '/indicators', '/about'].map((path) => ({ path }))
+  const toDate = (value) => (value && !Number.isNaN(Date.parse(value)) ? new Date(value).toISOString().slice(0, 10) : undefined)
 
   try {
     const supabaseUrl = process.env.VITE_SUPABASE_URL
@@ -19,37 +20,37 @@ export default async function handler(_req, res) {
 
     if (supabaseUrl && supabaseKey) {
       const response = await fetch(
-        `${supabaseUrl}/rest/v1/videos?select=slug&status=eq.published&order=created_at.desc`,
+        `${supabaseUrl}/rest/v1/videos?select=slug,created_at&status=eq.published&order=created_at.desc`,
         { headers: { apikey: supabaseKey } },
       )
 
       if (response.ok) {
         const videos = await response.json()
         for (const video of videos) {
-          if (video.slug) urls.push(`/video/${encodeURIComponent(video.slug)}`)
+          if (video.slug) urls.push({ path: `/video/${encodeURIComponent(video.slug)}`, lastmod: toDate(video.created_at) })
         }
       }
 
       const playlistResponse = await fetch(
-        `${supabaseUrl}/rest/v1/playlists?select=id,title&status=eq.published&order=created_at.desc`,
+        `${supabaseUrl}/rest/v1/playlists?select=id,title,created_at&status=eq.published&order=created_at.desc`,
         { headers: { apikey: supabaseKey } },
       )
       if (playlistResponse.ok) {
         for (const playlist of await playlistResponse.json()) {
           if (!playlist.id || !playlist.title) continue
           const slug = String(playlist.title).toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'course'
-          urls.push(`/course/${encodeURIComponent(playlist.id)}/${encodeURIComponent(slug)}`)
+          urls.push({ path: `/course/${encodeURIComponent(playlist.id)}/${encodeURIComponent(slug)}`, lastmod: toDate(playlist.created_at) })
         }
       }
 
       // اگر جدول اندیکاتورها هنوز ساخته نشده باشد پاسخ خطا می‌دهد و فقط نادیده گرفته می‌شود
       const indicatorResponse = await fetch(
-        `${supabaseUrl}/rest/v1/indicators?select=slug&status=eq.published&order=created_at.desc`,
+        `${supabaseUrl}/rest/v1/indicators?select=slug,created_at&status=eq.published&order=created_at.desc`,
         { headers: { apikey: supabaseKey } },
       )
       if (indicatorResponse.ok) {
         for (const indicator of await indicatorResponse.json()) {
-          if (indicator.slug) urls.push(`/indicator/${encodeURIComponent(indicator.slug)}`)
+          if (indicator.slug) urls.push({ path: `/indicator/${encodeURIComponent(indicator.slug)}`, lastmod: toDate(indicator.created_at) })
         }
       }
     }
@@ -57,8 +58,9 @@ export default async function handler(_req, res) {
     console.error('Sitemap video lookup failed:', error)
   }
 
-  const entries = [...new Set(urls)].map((path) => (
-    `  <url><loc>${escapeXml(new URL(path, SITE_URL).toString())}</loc></url>`
+  const seen = new Set()
+  const entries = urls.filter(({ path }) => (seen.has(path) ? false : seen.add(path))).map(({ path, lastmod }) => (
+    `  <url><loc>${escapeXml(new URL(path, SITE_URL).toString())}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`
   )).join('\n')
 
   res.setHeader('Content-Type', 'application/xml; charset=utf-8')

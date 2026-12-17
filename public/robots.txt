@@ -2,5 +2,9 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /admin/
+Disallow: /dashboard
+Disallow: /login
+Disallow: /oauth/
+Disallow: /api/
 
 Sitemap: https://www.chartmasters.top/sitemap.xml

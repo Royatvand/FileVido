@@ -37,6 +37,11 @@ import { trackPageView } from './lib/analytics'
 import { initNativeAuthListener } from './lib/nativeAuth'
 import './admin.css'
 
+// عنوان موقت دوره از اسلاگ آدرس (فقط برای H1 در حالت بارگذاری)
+function readSlugTitle(slug) {
+  try { return decodeURIComponent(slug).replace(/-/g, ' ') } catch { return '' }
+}
+
 function App() {
   const { pathname } = useLocation()
   const path = pathname.replace(/\/+$/, '') || '/'
@@ -71,8 +76,8 @@ function App() {
       })
     } else if (isVideos) {
       setPageSeo({
-        title: 'آرشیو آموزش ترید با زیرنویس فارسی | چارت مسترز',
-        description: 'دوره‌ها و ویدیوهای آموزش ترید با زیرنویس فارسی؛ آموزش ICT، اسمارت مانی، پرایس اکشن و استراتژی‌های معاملاتی با ترجمه روان در چارت مسترز.',
+        title: 'دوره‌های آموزش ترید با زیرنویس فارسی | چارت مسترز',
+        description: 'فهرست کامل دوره‌ها و ویدیوهای آموزش ترید با زیرنویس فارسی؛ آموزش ICT، اسمارت مانی، پرایس اکشن و استراتژی‌های معاملاتی با ترجمه روان در چارت مسترز.',
         path: '/videos',
       })
     } else if (isChart) {
@@ -232,7 +237,7 @@ function App() {
         <main className="main-content"><Indicators /></main>
       ) : indicatorSlug ? (
         <IndicatorPage key={indicatorSlug} slug={indicatorSlug} />
-      ) : isAbout ? <About /> : courseId ? <CoursePage key={courseId} courseId={courseId} /> : videoId ? <VideoPage key={videoId} videoId={videoId} /> : <NotFound />}
+      ) : isAbout ? <About /> : courseId ? <CoursePage key={courseId} courseId={courseId} fallbackTitle={readSlugTitle(courseMatch[2])} /> : videoId ? <VideoPage key={videoId} videoId={videoId} /> : <NotFound />}
       {!isChart && <Footer />}
       {updateOverlay}
     </div>

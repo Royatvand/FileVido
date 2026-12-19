@@ -1,3 +1,5 @@
+import { getCoursePath } from '../src/lib/courseSeo.js'
+
 const SITE_URL = 'https://www.chartmasters.top'
 
 function escapeXml(value = '') {
@@ -31,6 +33,23 @@ export default async function handler(_req, res) {
         }
       }
 
+      // تاریخ آخرین جلسه‌ی منتشرشده‌ی هر دوره؛ با اضافه شدن جلسه‌ی جدید، lastmod دوره هم تازه می‌شود
+      const latestLesson = new Map()
+      try {
+        const membershipResponse = await fetch(
+          `${supabaseUrl}/rest/v1/playlist_videos?select=playlist_id,videos(created_at,status)`,
+          { headers: { apikey: supabaseKey } },
+        )
+        if (membershipResponse.ok) {
+          for (const item of await membershipResponse.json()) {
+            const date = toDate(item.videos?.created_at)
+            if (item.videos?.status === 'published' && date && date > (latestLesson.get(item.playlist_id) || '')) latestLesson.set(item.playlist_id, date)
+          }
+        }
+      } catch (error) {
+        console.error('Sitemap course lessons lookup failed:', error)
+      }
+
       const playlistResponse = await fetch(
         `${supabaseUrl}/rest/v1/playlists?select=id,title,created_at&status=eq.published&order=created_at.desc`,
         { headers: { apikey: supabaseKey } },
@@ -38,8 +57,9 @@ export default async function handler(_req, res) {
       if (playlistResponse.ok) {
         for (const playlist of await playlistResponse.json()) {
           if (!playlist.id || !playlist.title) continue
-          const slug = String(playlist.title).toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'course'
-          urls.push({ path: `/course/${encodeURIComponent(playlist.id)}/${encodeURIComponent(slug)}`, lastmod: toDate(playlist.created_at) })
+          const created = toDate(playlist.created_at)
+          const latest = latestLesson.get(playlist.id)
+          urls.push({ path: getCoursePath(playlist.id, playlist.title), lastmod: latest && (!created || latest > created) ? latest : created })
         }
       }
 

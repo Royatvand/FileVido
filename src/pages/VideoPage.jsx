@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { getVideoById, getPlaylistForVideo, videos } from '../data/videos'
 import { supabase, userAuth, userLearning } from '../lib/supabase'
 import NotFound from './NotFound'
-import { setPageSeo } from '../lib/seo'
+import { setPageSeo, getCoursePath } from '../lib/seo'
 import { stripIconTokens } from '../lib/iconTokens'
 import RichText from '../components/RichText'
 import SubtitleTip from '../components/SubtitleTip'
@@ -227,7 +227,7 @@ function VideoPage({ videoId }) {
             <div className="video-title-row">
               {video.category && <span className="video-category">{video.category}</span>}
               {demoPlaylist && <span className="watch-playlist-label">پلی‌لیست: {demoPlaylist.title}</span>}
-              {!demoVideo && databasePlaylists.map((item) => <span className="watch-playlist-label" key={item.id}>پلی‌لیست: {item.title}</span>)}
+              {!demoVideo && databasePlaylists.map((item) => <Link className="watch-playlist-label" key={item.id} to={getCoursePath(item.id, item.title)}>پلی‌لیست: {item.title}</Link>)}
             </div>
             <h1>{video.title}</h1>
             <div className="video-meta">{video.instructor && <span>مدرس: {video.instructor}</span>}{video.level && <span>سطح: {video.level}</span>}{video.duration && <span>مدت: {video.duration}</span>}</div>
@@ -267,7 +267,7 @@ function VideoPage({ videoId }) {
         </div>
         {playlist && <aside className="playlist-panel">
           <div className="playlist-panel-heading">
-            <span className="playlist-eyebrow">مسیر یادگیری</span><h2>{playlist.title}</h2><p>{playlist.description}</p>
+            <span className="playlist-eyebrow">مسیر یادگیری</span><h2>{demoPlaylist ? playlist.title : <Link className="playlist-course-link" to={getCoursePath(playlist.id, playlist.title)}>{playlist.title}</Link>}</h2><p>{playlist.description}</p>
             <div className="playlist-progress"><span>{playlistVideos.length} جلسه</span><span>جلسه {currentIndex + 1} از {playlistVideos.length}</span></div>
             <div className="playlist-progress-track"><span style={{ width: (((currentIndex + 1) / playlistVideos.length) * 100) + '%' }} /></div>
           </div>

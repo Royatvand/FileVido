@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { videos as demoVideos, getAparatEmbedUrl } from '../src/data/videos.js'
 import { INDICATOR_PLATFORMS } from '../src/lib/indicators.js'
+import { courseSlug, getCoursePath, cleanTitle, cleanCourseText, splitCourseBlocks, truncateAtWord, buildCourseLead, buildCourseSeoTitle, buildCourseSeoDescription, buildCourseJsonLd } from '../src/lib/courseSeo.js'
 
 const SITE_URL = 'https://www.chartmasters.top'
 const DEFAULT_OG_IMAGE = SITE_URL + '/og-default.png'
@@ -41,12 +42,21 @@ function buildSeoTitle(value, suffix) {
   return text.slice(0, maxLength - 1).trimEnd() + '…' + suffix
 }
 
-function addSeoFallback(html, { title, description }, outsideRoot = false) {
-  const fallback = '<main class="seo-fallback" data-seo-fallback="true"><article><h1>' +
-    escapeHtml(title) + '</h1><p>' + escapeHtml(description) +
-    '</p><a href="/videos">مشاهده آرشیو آموزش‌ها</a></article></main>'
-  if (outsideRoot) return html.replace('<div id="root">', fallback + '<div id="root">')
-  return html.replace(/<div id="root">[\s\S]*?<\/div>/, '<div id="root">' + fallback + '</div>')
+function addSeoFallback(html, { title, description, bodyHtml }, outsideRoot = false) {
+  const body = bodyHtml || '<article><h1>' + escapeHtml(title) + '</h1><p>' + escapeHtml(description) +
+    '</p><a href="/videos">مشاهده آرشیو آموزش‌ها</a></article>'
+  const fallback = '<main class="seo-fallback" data-seo-fallback="true">' + body + '</main>'
+  // تابع جایگزین: علامت $ داخل متن دوره‌ها نباید به‌عنوان الگوی replace تفسیر شود
+  if (outsideRoot) return html.replace('<div id="root">', () => fallback + '<div id="root">')
+  return html.replace(/<div id="root">[\s\S]*?<\/div>/, () => '<div id="root">' + fallback + '</div>')
+}
+
+// فهرست لینک دوره‌ها برای HTML اولیه‌ی صفحه اصلی و آرشیو (خزنده‌های بدون JavaScript هم دوره‌ها را پیدا می‌کنند)
+function renderCourseLinks(courses) {
+  if (!courses?.length) return ''
+  return '<section><h2>دوره‌های آموزشی</h2><ul>' + courses.map((course) =>
+    '<li><a href="' + escapeHtml(getCoursePath(course.id, course.title)) + '">' + escapeHtml(cleanTitle(course.title)) + '</a></li>'
+  ).join('') + '</ul></section>'
 }
 
 const STATIC_SEO = {
@@ -56,9 +66,9 @@ const STATIC_SEO = {
     description: 'دوره‌ها و ویدیوهای منتخب ICT، اسمارت مانی و پرایس اکشن را با ترجمه فارسی دنبال کن؛ مفاهیم تخصصی بازار، به زبان خودت.',
   },
   '/videos': {
-    title: 'آرشیو آموزش ترید با زیرنویس فارسی | چارت مسترز',
-    h1: 'آموزش ترید با زیرنویس فارسی',
-    description: 'دوره‌ها و ویدیوهای آموزش ترید با زیرنویس فارسی؛ آموزش ICT، اسمارت مانی، پرایس اکشن و استراتژی‌های معاملاتی با ترجمه روان در چارت مسترز.',
+    title: 'دوره‌های آموزش ترید با زیرنویس فارسی | چارت مسترز',
+    h1: 'دوره‌ها و ویدیوهای آموزش ترید',
+    description: 'فهرست کامل دوره‌ها و ویدیوهای آموزش ترید با زیرنویس فارسی؛ آموزش ICT، اسمارت مانی، پرایس اکشن و استراتژی‌های معاملاتی با ترجمه روان در چارت مسترز.',
   },
   '/indicators': {
     title: 'دانلود اندیکاتور و اسکریپت تریدینگ‌ویو و متاتریدر | چارت مسترز',
@@ -77,7 +87,7 @@ const STATIC_SEO = {
   },
 }
 
-function addStaticPageSeo(html, path) {
+function addStaticPageSeo(html, path, courses = []) {
   const page = STATIC_SEO[path]
   if (!page) return html
   const canonical = new URL(path, 'https://www.chartmasters.top').toString()
@@ -123,11 +133,10 @@ function addStaticPageSeo(html, path) {
     output = output.replace('</head>', '  <script type="application/ld+json" data-site-schema="true">' + JSON.stringify(schema).replace(/</g, '\\u003c') + '</script>\n</head>')
   }
 
-  return addSeoFallback(output, { title: page.h1, description: page.description })
-}
-
-function courseSlug(title = '') {
-  return String(title).toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'course'
+  const bodyHtml = courses.length
+    ? '<article><h1>' + escapeHtml(page.h1) + '</h1><p>' + escapeHtml(page.description) + '</p>' + renderCourseLinks(courses) + '<a href="/videos">مشاهده آرشیو آموزش‌ها</a></article>'
+    : undefined
+  return addSeoFallback(output, { title: page.h1, description: page.description, bodyHtml })
 }
 
 
@@ -210,80 +219,138 @@ function addVideoMetadata(html, video, path) {
   return addSeoFallback(output.replace('</head>', '  ' + schemaTag + '\n</head>'), { title: video.title, description }, true)
 }
 
-async function getPublishedCourse(id) {
+const COURSE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+// GET از Supabase با محدودیت زمانی؛ در هر خطا (شبکه، timeout، پاسخ غیر ۲۰۰) null برمی‌گرداند
+async function supabaseGet(path) {
   const supabaseUrl = process.env.VITE_SUPABASE_URL
   const supabaseKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY
   if (!supabaseUrl || !supabaseKey) return null
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 4000)
   try {
-    const url = supabaseUrl + '/rest/v1/playlists?select=id,title,description,cover_url,status&id=eq.' + encodeURIComponent(id) + '&status=eq.published&limit=1'
-    const response = await fetch(url, { headers: { apikey: supabaseKey } })
+    const response = await fetch(supabaseUrl + '/rest/v1/' + path, { headers: { apikey: supabaseKey }, signal: controller.signal })
     if (!response.ok) return null
-    const rows = await response.json()
-    return rows?.[0] || null
+    return await response.json()
   } catch {
     return null
+  } finally {
+    clearTimeout(timer)
   }
 }
 
-function addCourseMetadata(html, course, path) {
-  const title = buildSeoTitle(course.title, ' | آموزش ترید')
-  const courseTitle = cleanSeoText(course.title)
-  const courseDescription = cleanSeoText(course.description)
-  const description = (courseDescription.length >= 70
-    ? courseDescription
-    : `${courseTitle.slice(0, 70)}؛ دوره آموزش ترید با ترجمه فارسی در چارت مسترز. ${courseDescription}`
-  ).slice(0, 160)
-  const canonical = new URL(path, 'https://www.chartmasters.top').toString()
-  let output = html.replace(/<title>[\s\S]*?<\/title>/i, '<title>' + escapeHtml(title) + '</title>')
+// دوره منتشرشده؛ false = وجود ندارد، null = نامشخص (خطای موقت Supabase)
+async function getPublishedCourse(id) {
+  if (!COURSE_ID_PATTERN.test(id)) return false
+  const rows = await supabaseGet('playlists?select=id,title,description,cover_url,status,created_at&id=eq.' + encodeURIComponent(id) + '&status=eq.published&limit=1')
+  if (!Array.isArray(rows)) return null
+  return rows[0] || false
+}
 
-  const setMeta = (attribute, key, content) => {
-    const tag = '<meta ' + attribute + '="' + key + '" content="' + escapeHtml(content) + '" />'
-    const marker = attribute + '="' + key + '"'
-    const markerIndex = output.indexOf(marker)
-    if (markerIndex >= 0) {
-      const start = output.lastIndexOf('<meta', markerIndex)
-      const end = output.indexOf('>', markerIndex) + 1
-      if (start >= 0 && end > 0) output = output.slice(0, start) + tag + output.slice(end)
+async function getCourseLessons(courseId) {
+  const rows = await supabaseGet('playlist_videos?select=position,videos(id,slug,title,description,duration,instructor,cover_url,status,created_at)&playlist_id=eq.' + encodeURIComponent(courseId) + '&order=position.asc')
+  if (!Array.isArray(rows)) return []
+  return rows.map((item) => item.videos).filter((video) => video && video.status === 'published' && video.slug)
+}
+
+async function getPublishedCourses(limit) {
+  const rows = await supabaseGet('playlists?select=id,title&status=eq.published&order=created_at.desc&limit=' + limit)
+  return Array.isArray(rows) ? rows.filter((row) => row.id && row.title) : []
+}
+
+function setHeadMeta(html, attribute, key, content) {
+  const tag = '<meta ' + attribute + '="' + key + '" content="' + escapeHtml(content) + '" />'
+  const markerIndex = html.indexOf(attribute + '="' + key + '"')
+  if (markerIndex >= 0) {
+    const start = html.lastIndexOf('<meta', markerIndex)
+    const end = html.indexOf('>', markerIndex) + 1
+    if (start >= 0 && end > 0) return html.slice(0, start) + tag + html.slice(end)
+  }
+  return html.replace('</head>', () => '  ' + tag + '\n</head>')
+}
+
+function setCanonicalLink(html, canonical) {
+  const tag = '<link rel="canonical" href="' + escapeHtml(canonical) + '" />'
+  const start = html.indexOf('<link rel="canonical"')
+  if (start >= 0) return html.slice(0, start) + tag + html.slice(html.indexOf('>', start) + 1)
+  return html.replace('</head>', () => '  ' + tag + '\n</head>')
+}
+
+function jsonForScript(value) {
+  return JSON.stringify(value).replace(/</g, '\\u003c')
+}
+
+// محتوای متنی صفحه دوره در HTML اولیه: H1، معرفی، فهرست جلسات (با لینک)، لینک به آرشیو
+function renderCourseFallbackBody(course, lessons) {
+  const title = cleanTitle(course.title)
+  let budget = 1800
+  const intro = []
+  for (const block of splitCourseBlocks(course.description)) {
+    if (budget <= 0) break
+    if (block.type === 'p') {
+      intro.push('<p>' + escapeHtml(truncateAtWord(block.text, budget)) + '</p>')
+      budget -= block.text.length
     } else {
-      output = output.replace('</head>', '  ' + tag + '\n</head>')
+      intro.push('<ul>' + block.items.map((item) => '<li>' + escapeHtml(item) + '</li>').join('') + '</ul>')
+      budget -= block.items.join('').length
     }
   }
+  const items = lessons.map((lesson) => {
+    const summary = truncateAtWord(cleanCourseText(lesson.description), 140)
+    return '<li><a href="/video/' + encodeURIComponent(lesson.slug) + '">' + escapeHtml(cleanTitle(lesson.title)) + '</a>' +
+      (lesson.duration ? ' <span>(' + escapeHtml(lesson.duration) + ')</span>' : '') +
+      (summary ? '<p>' + escapeHtml(summary) + '</p>' : '') + '</li>'
+  }).join('')
+  return '<article>' +
+    '<nav aria-label="مسیر صفحه"><a href="/">خانه</a> / <a href="/videos">دوره‌های آموزشی</a> / <span>' + escapeHtml(title) + '</span></nav>' +
+    '<h1>' + escapeHtml(title) + '</h1>' +
+    '<p>' + escapeHtml(buildCourseLead({ title: course.title, lessonCount: lessons.length })) + '</p>' +
+    intro.join('') +
+    (lessons.length ? '<h2>جلسات دوره ' + escapeHtml(title) + '</h2><ol>' + items + '</ol><p><a href="/video/' + encodeURIComponent(lessons[0].slug) + '">شروع دوره</a></p>' : '') +
+    '<p><a href="/videos">مشاهده همه دوره‌های آموزش ترید</a></p>' +
+    '</article>'
+}
 
-  setMeta('name', 'description', description)
-  setMeta('property', 'og:type', 'website')
-  setMeta('property', 'og:title', title)
-  setMeta('property', 'og:description', description)
-  setMeta('property', 'og:url', canonical)
-  setMeta('name', 'twitter:title', title)
-  setMeta('name', 'twitter:description', description)
-  if (course.cover_url) {
-    const image = new URL(course.cover_url, 'https://www.chartmasters.top').toString()
-    setMeta('property', 'og:image', image)
-    setMeta('name', 'twitter:card', 'summary_large_image')
-    setMeta('name', 'twitter:image', image)
-  }
+function addCourseMetadata(html, course, lessons, path) {
+  const title = buildCourseSeoTitle(course.title)
+  const description = buildCourseSeoDescription({ title: course.title, description: course.description, lessonCount: lessons.length })
+  const canonical = new URL(path, SITE_URL).toString()
+  const image = course.cover_url ? new URL(course.cover_url, SITE_URL).toString() : DEFAULT_OG_IMAGE
+  let output = html.replace(/<title>[\s\S]*?<\/title>/i, () => '<title>' + escapeHtml(title) + '</title>')
 
-  const canonicalTag = '<link rel="canonical" href="' + escapeHtml(canonical) + '" />'
-  const canonicalStart = output.indexOf('<link rel="canonical"')
-  if (canonicalStart >= 0) {
-    const canonicalEnd = output.indexOf('>', canonicalStart) + 1
-    output = output.slice(0, canonicalStart) + canonicalTag + output.slice(canonicalEnd)
-  } else {
-    output = output.replace('</head>', '  ' + canonicalTag + '\n</head>')
-  }
+  for (const [attribute, key, content] of [
+    ['name', 'description', description],
+    ['property', 'og:type', 'website'],
+    ['property', 'og:title', title],
+    ['property', 'og:description', description],
+    ['property', 'og:url', canonical],
+    ['property', 'og:image', image],
+    ['name', 'twitter:card', 'summary_large_image'],
+    ['name', 'twitter:title', title],
+    ['name', 'twitter:description', description],
+    ['name', 'twitter:image', image],
+  ]) output = setHeadMeta(output, attribute, key, content)
+  output = setCanonicalLink(output, canonical)
 
-  const schema = {
-    '@context': 'https://schema.org',
-    '@type': 'Course',
-    name: course.title,
-    description,
-    url: canonical,
-    inLanguage: 'fa',
-    provider: { '@type': 'Organization', name: 'ChartMasters', url: 'https://www.chartmasters.top' },
-    ...(course.cover_url ? { image: new URL(course.cover_url, 'https://www.chartmasters.top').toString() } : {}),
+  // همین داده را CoursePage در اولین رندر می‌خواند؛ پس H1 و جلسات بدون صبر برای شبکه روی صفحه است
+  const initial = {
+    course: { id: course.id, title: course.title, description: course.description || '', cover_url: course.cover_url || '', created_at: course.created_at || '' },
+    lessons: lessons.map((lesson) => ({
+      id: lesson.id,
+      slug: lesson.slug,
+      title: lesson.title,
+      description: truncateAtWord(String(lesson.description || ''), 400),
+      duration: lesson.duration || '',
+      instructor: lesson.instructor || '',
+      cover_url: lesson.cover_url || '',
+    })),
   }
-  const schemaTag = '<script type="application/ld+json" data-course-schema="true">' + JSON.stringify(schema).replace(/</g, '\\u003c') + '</script>'
-  return addSeoFallback(output.replace('</head>', '  ' + schemaTag + '\n</head>'), { title: course.title, description })
+  const tags = buildCourseJsonLd({ course, lessons, path, description })
+    .map((schema) => '<script type="application/ld+json" data-course-schema="true">' + jsonForScript(schema) + '</script>')
+  tags.push('<script id="course-initial-data" type="application/json">' + jsonForScript(initial) + '</script>')
+  output = output.replace('</head>', () => '  ' + tags.join('\n  ') + '\n</head>')
+
+  return addSeoFallback(output, { title: course.title, description, bodyHtml: renderCourseFallbackBody(course, lessons) })
 }
 
 async function getPublishedIndicator(slug) {
@@ -402,7 +469,7 @@ export async function resolveStatus(rawPath) {
   if (STATIC_PAGES.has(path)) return 200
   const course = path.match(COURSE_PATH_PATTERN)
   if (course && SLUG_PATTERN.test(course[1]) && SLUG_PATTERN.test(course[2])) {
-    return await getPublishedCourse(course[1]) ? 200 : 404
+    return await getPublishedCourse(course[1]) === false ? 404 : 200
   }
   const video = path.match(/^\/video\/([^/]+)$/)
   if (video && SLUG_PATTERN.test(video[1])) {
@@ -428,8 +495,15 @@ export default async function handler(request, response) {
     if (status === 200 && courseMatch) {
       const course = await getPublishedCourse(courseMatch[1])
       if (course) {
-        const canonicalPath = '/course/' + encodeURIComponent(course.id) + '/' + encodeURIComponent(courseSlug(course.title))
-        html = addCourseMetadata(html, course, canonicalPath)
+        const canonicalPath = getCoursePath(course.id, course.title)
+        // آدرس با اسلاگ قدیمی/ناقص (مثلاً بعد از تغییر عنوان دوره) ← ریدایرکت دائمی به آدرس اصلی
+        if (normalizedPath !== '/course/' + course.id + '/' + courseSlug(course.title)) {
+          response.setHeader('Location', canonicalPath)
+          response.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300')
+          response.status(301).end()
+          return
+        }
+        html = addCourseMetadata(html, course, await getCourseLessons(course.id), canonicalPath)
       }
     }
     const videoMatch = normalizedPath.match(/^\/video\/([^/]+)$/)
@@ -443,7 +517,8 @@ export default async function handler(request, response) {
       if (indicator) html = addIndicatorMetadata(html, indicator, '/indicator/' + encodeURIComponent(indicator.slug))
     }
     if (status === 200 && !courseMatch && !videoMatch && !indicatorMatch) {
-      html = addStaticPageSeo(html, normalizedPath)
+      const listLimit = normalizedPath === '/' ? 12 : normalizedPath === '/videos' ? 60 : 0
+      html = addStaticPageSeo(html, normalizedPath, listLimit ? await getPublishedCourses(listLimit) : [])
     }
 
     response.setHeader('Content-Type', 'text/html; charset=utf-8')

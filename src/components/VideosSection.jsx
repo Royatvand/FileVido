@@ -150,7 +150,7 @@ function VideosSection({ archive = false }) {
     <section className={`videos-section ${archive ? 'videos-archive' : ''}`} id="videos">
       <div className="videos-heading">
         <span className="section-kicker">{archive ? 'آرشیو ویدیوها' : 'کتابخانه آموزشی'}</span>
-        {archive ? <h1><AnimatedText text="آموزش ترید با زیرنویس فارسی" /></h1> : <h2><AnimatedText text="ویدیوهای آموزشی" /></h2>}
+        {archive ? <h1><AnimatedText text="دوره‌ها و ویدیوهای آموزش ترید" /></h1> : <h2><AnimatedText text="ویدیوهای آموزشی" /></h2>}
         <p>{archive
         ? 'در آرشیو چارت مسترز، دوره‌ها و ویدیوهای منتخب ICT، اسمارت مانی، پرایس اکشن و استراتژی‌های معاملاتی را با ترجمه فارسی دنبال کن؛ هر آموزش همراه با توضیحات و مسیر یادگیری خودش ارائه می‌شود.'
         : 'دوره‌ها و ویدیوهای منتخب بازارهای مالی را با ترجمه فارسی و توضیحات اختصاصی دنبال کن.'}</p>

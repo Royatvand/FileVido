@@ -70,6 +70,22 @@ export function cleanCourseText(value = '') {
   return result ? squash(sentence(result)) : ''
 }
 
+// بلوک‌های متن توضیحات برای HTML اولیه: پاراگراف‌ها و فهرست‌ها (خطوطی که با ▪️ / • / ✅ ... شروع می‌شوند)
+export function splitCourseBlocks(value = '') {
+  const base = String(value ?? '').replace(/:ic:[^:\s]+:/g, ' ').replace(/<[^>]*>/g, ' ')
+  const blocks = []
+  for (const raw of base.split(/\r?\n+/)) {
+    const [intro = '', ...rest] = squash(raw).split(LIST_MARK).map(squash)
+    const items = rest.filter(Boolean)
+    if (intro) blocks.push({ type: 'p', text: intro })
+    if (!items.length) continue
+    const last = blocks[blocks.length - 1]
+    if (last?.type === 'ul') last.items.push(...items)
+    else blocks.push({ type: 'ul', items })
+  }
+  return blocks
+}
+
 // برش روی مرز کلمه (نه وسط کلمه) با «…» در انتها
 export function truncateAtWord(text, max) {
   const value = squash(text)

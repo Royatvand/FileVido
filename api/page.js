@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { videos as demoVideos, getAparatEmbedUrl } from '../src/data/videos.js'
 import { INDICATOR_PLATFORMS } from '../src/lib/indicators.js'
-import { courseSlug, getCoursePath, cleanTitle, cleanCourseText, truncateAtWord, buildCourseLead, buildCourseSeoTitle, buildCourseSeoDescription, buildCourseJsonLd } from '../src/lib/courseSeo.js'
+import { courseSlug, getCoursePath, cleanTitle, cleanCourseText, splitCourseBlocks, truncateAtWord, buildCourseLead, buildCourseSeoTitle, buildCourseSeoDescription, buildCourseJsonLd } from '../src/lib/courseSeo.js'
 
 const SITE_URL = 'https://www.chartmasters.top'
 const DEFAULT_OG_IMAGE = SITE_URL + '/og-default.png'
@@ -285,12 +285,15 @@ function renderCourseFallbackBody(course, lessons) {
   const title = cleanTitle(course.title)
   let budget = 1800
   const intro = []
-  const lines = String(course.description || '').replace(/:ic:[^:\s]+:/g, ' ').replace(/<[^>]*>/g, ' ')
-    .split(/\r?\n+/).map((line) => line.replace(/\s+/g, ' ').trim()).filter(Boolean)
-  for (const line of lines) {
+  for (const block of splitCourseBlocks(course.description)) {
     if (budget <= 0) break
-    intro.push('<p>' + escapeHtml(truncateAtWord(line, budget)) + '</p>')
-    budget -= line.length
+    if (block.type === 'p') {
+      intro.push('<p>' + escapeHtml(truncateAtWord(block.text, budget)) + '</p>')
+      budget -= block.text.length
+    } else {
+      intro.push('<ul>' + block.items.map((item) => '<li>' + escapeHtml(item) + '</li>').join('') + '</ul>')
+      budget -= block.items.join('').length
+    }
   }
   const items = lessons.map((lesson) => {
     const summary = truncateAtWord(cleanCourseText(lesson.description), 140)

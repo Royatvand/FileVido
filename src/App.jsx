@@ -6,7 +6,6 @@ import VideosSection from './components/VideosSection'
 import HomeIndicators from './components/HomeIndicators'
 import HomeInterviews from './components/HomeInterviews'
 import BannerSlider from './components/BannerSlider'
-import GClubIntro from './components/GClubIntro'
 import AnimatedText from './components/animated/AnimatedText'
 import VideoPage from './pages/VideoPage'
 import CoursePage from './pages/CoursePage'
@@ -219,7 +218,6 @@ function App() {
               <div className="floating-chip chip-bottom"><span className="status-dot" /> فارسی و روان</div>
             </div>
           </section>
-          <GClubIntro />
           <BannerSlider />
           <VideosSection />
           <HomeInterviews />

@@ -22,7 +22,7 @@ const LEVEL_ORDER = ['مقدماتی', 'متوسط', 'پیشرفته']
 function VideosSection({ archive = false }) {
   const [videos, setVideos] = useState(demoVideos)
   const [playlists, setPlaylists] = useState(() => demoPlaylists.map((item) => ({ id: item.id, title: item.title, description: item.description, cover: '', createdAt: '', videoIds: item.videoIds })))
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(() => (archive && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('q') || '' : ''))
   const [category, setCategory] = useState('')
   const [level, setLevel] = useState('')
 

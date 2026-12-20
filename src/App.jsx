@@ -6,6 +6,7 @@ import VideosSection from './components/VideosSection'
 import HomeIndicators from './components/HomeIndicators'
 import HomeInterviews from './components/HomeInterviews'
 import BannerSlider from './components/BannerSlider'
+import GClubBar from './components/GClubBar'
 import AnimatedText from './components/animated/AnimatedText'
 import VideoPage from './pages/VideoPage'
 import CoursePage from './pages/CoursePage'
@@ -169,6 +170,7 @@ function App() {
   if (isUserDashboard || userDashboardSection) {
     return (
       <div className="app-shell">
+        <GClubBar />
         <Header />
         <main className="main-content">
           {userDashboardSection === 'support' ? <UserSupportTickets /> : userDashboardSection ? <UserDashboardSection section={userDashboardSection} /> : <UserDashboard />}
@@ -188,6 +190,7 @@ function App() {
 
   return (
     <div className="app-shell">
+      <GClubBar />
       {isChart && <ThemeToggle className="theme-toggle--chart" />}
       {!isChart && <Header />}
       {isHome ? (

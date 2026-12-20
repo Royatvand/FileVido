@@ -1,0 +1,57 @@
+.gf-club-bar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 14px;
+  background: linear-gradient(100deg, #2a1a7a, #1e3a8a 48%, #0e7490);
+  border-top: 1px solid #a78bfa55;
+  color: #fff;
+  text-decoration: none;
+  font-family: inherit;
+  font-size: .85rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.gf-club-bar:hover {
+  color: #fff;
+  text-decoration: none;
+}
+
+.gf-club-bar:focus-visible {
+  outline: 2px solid #ffb800;
+  outline-offset: -3px;
+}
+
+.gf-club-bar__mark {
+  flex: none;
+  box-sizing: border-box;
+  padding: 3px;
+  background: #fff;
+  border-radius: 50%;
+}
+
+.gf-club-bar__name {
+  flex: none;
+  font-weight: 800;
+  letter-spacing: .05em;
+}
+
+.gf-club-bar__text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #e6e1ff;
+}
+
+.gf-club-bar__cta {
+  flex: none;
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: linear-gradient(120deg, #ffb800, #ff8a3d);
+  color: #2a1600;
+  font-size: .8rem;
+  font-weight: 800;
+}

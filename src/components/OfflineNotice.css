@@ -1,0 +1,14 @@
+.offline-notice { position: fixed; z-index: 1000; inset-inline: 16px; bottom: 18px; margin-inline: auto; width: fit-content; max-width: min(520px, calc(100% - 32px)); display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: rgba(16,24,22,.96); backdrop-filter: blur(10px); box-shadow: 0 18px 50px rgba(0,0,0,.5); animation: offline-notice-in .25s ease-out; }
+.offline-notice.is-offline { border-color: rgba(255,180,84,.45); }
+.offline-notice.is-restored { border-color: rgba(140,242,177,.45); }
+.offline-notice-icon { display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; border-radius: 10px; font-size: 16px; }
+.is-offline .offline-notice-icon { background: rgba(255,180,84,.14); color: #ffb454; }
+.is-restored .offline-notice-icon { background: rgba(140,242,177,.14); color: var(--accent); }
+.offline-notice-copy { display: grid; gap: 2px; min-width: 0; }
+.offline-notice-copy strong { font-size: 14px; color: #f3f7f4; }
+.offline-notice-copy small { font-size: 12px; line-height: 1.8; color: var(--muted); }
+.offline-notice button { min-height: 34px; padding: 0 12px; border: 1px solid rgba(140,242,177,.4); border-radius: 8px; background: transparent; color: var(--accent); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.offline-notice button:hover { background: rgba(140,242,177,.1); }
+.offline-notice button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@keyframes offline-notice-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .offline-notice { animation: none; } }

@@ -1,0 +1,128 @@
+.christmas-offer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(2, 8, 5, .78);
+  backdrop-filter: blur(9px);
+  animation: christmas-overlay-in .22s ease both;
+}
+.christmas-offer-modal {
+  position: relative;
+  width: min(100%, 470px);
+  overflow: hidden;
+  padding: 42px 38px 30px;
+  border: 1px solid rgba(226, 190, 112, .35);
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(139, 34, 48, .3), transparent 58%),
+    linear-gradient(155deg, #17231b, #0b120e 75%);
+  box-shadow: 0 28px 100px rgba(0,0,0,.58), inset 0 1px rgba(255,255,255,.07);
+  text-align: center;
+  animation: christmas-modal-in .3s cubic-bezier(.2,.8,.2,1) both;
+}
+.christmas-offer-modal::before,
+.christmas-offer-modal::after {
+  position: absolute;
+  top: 0;
+  width: 72px;
+  height: 3px;
+  content: '';
+  background: linear-gradient(90deg, transparent, #d9b66f, transparent);
+}
+.christmas-offer-modal::before { right: 18%; }
+.christmas-offer-modal::after { left: 18%; }
+.christmas-offer-close {
+  position: absolute;
+  top: 13px;
+  left: 14px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 50%;
+  color: #cbd4cc;
+  background: rgba(255,255,255,.045);
+  font-size: 23px;
+  line-height: 1;
+  cursor: pointer;
+  transition: .2s ease;
+}
+.christmas-offer-close:hover { color: white; background: rgba(255,255,255,.12); }
+.christmas-offer-decoration {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 20px;
+  color: #e4c47d;
+  font-size: 19px;
+}
+.christmas-offer-decoration span:nth-child(2) { color: #a7d9bb; font-size: 25px; }
+.christmas-offer-kicker {
+  display: inline-flex;
+  padding: 8px 14px;
+  border: 1px solid rgba(221, 185, 108, .3);
+  border-radius: 999px;
+  color: #e8cc8d;
+  background: rgba(177, 127, 48, .1);
+  font-size: 11px;
+  font-weight: 700;
+}
+.christmas-offer-modal h2 {
+  margin: 20px 0 12px;
+  color: #f5f4ed;
+  font-size: clamp(23px, 5vw, 29px);
+  font-weight: 900;
+  line-height: 1.6;
+}
+.christmas-offer-description {
+  max-width: 350px;
+  margin: 0 auto;
+  color: #aebbb1;
+  font-size: 13px;
+  line-height: 2.2;
+}
+.christmas-offer-price {
+  display: grid;
+  gap: 8px;
+  margin: 25px 0 22px;
+  padding: 17px;
+  border: 1px solid rgba(140,242,177,.2);
+  border-radius: 13px;
+  background: rgba(140,242,177,.055);
+}
+.christmas-offer-price strong { color: #a8f0bd; font-size: 21px; }
+.christmas-offer-price span { color: #a6b2a9; font-size: 11px; }
+.christmas-offer-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  min-height: 49px;
+  padding: 0 18px;
+  border-radius: 10px;
+  color: #11170f;
+  background: linear-gradient(110deg, #e6ca8b, #c8a75d);
+  box-shadow: 0 9px 28px rgba(194,157,83,.17);
+  font-size: 12px;
+  font-weight: 900;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.christmas-offer-cta:hover { transform: translateY(-2px); box-shadow: 0 13px 32px rgba(194,157,83,.27); }
+.christmas-offer-cta span { font-size: 18px; }
+.christmas-offer-note { display: block; margin-top: 16px; color: #738178; font-size: 9px; }
+@keyframes christmas-overlay-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes christmas-modal-in { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (max-width: 480px) {
+  .christmas-offer-modal { padding: 39px 22px 25px; border-radius: 18px; }
+  .christmas-offer-modal h2 { font-size: 23px; }
+  .christmas-offer-description { font-size: 12px; }
+  .christmas-offer-price strong { font-size: 19px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .christmas-offer-overlay, .christmas-offer-modal { animation: none; }
+}

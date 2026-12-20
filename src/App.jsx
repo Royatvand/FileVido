@@ -24,6 +24,7 @@ import { supabase } from './lib/supabase'
 import MarketChart from './components/MarketChart'
 import ThemeToggle from './components/ThemeToggle'
 import AppUpdateModal from './components/AppUpdateModal'
+import ChristmasOfferModal from './components/ChristmasOfferModal'
 import {
   checkForAppUpdate,
   initAndroidPushNotifications,
@@ -191,6 +192,7 @@ function App() {
   return (
     <div className="app-shell">
       <GClubBar />
+      <ChristmasOfferModal />
       {isChart && <ThemeToggle className="theme-toggle--chart" />}
       {!isChart && <Header />}
       {isHome ? (

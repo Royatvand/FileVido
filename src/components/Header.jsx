@@ -3,7 +3,6 @@ import AnimatedText from './animated/AnimatedText'
 import { userAuth } from '../lib/supabase'
 import ThemeToggle from './ThemeToggle'
 import { Link, useLocation } from 'react-router-dom'
-import GClubBar from './GClubBar'
 
 function Header() {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -34,9 +33,7 @@ function Header() {
   }, [menuOpen])
 
   return (
-    <>
-      <GClubBar />
-      <header className="site-header" ref={headerRef}>
+    <header className="site-header" ref={headerRef}>
       <div className="header-inner">
         <Link className="brand" to="/" aria-label="چارت مسترز - ChartMasters home">
           <img className="brand-icon" src="/chartmasters-icon.webp" alt="" aria-hidden="true" />
@@ -61,8 +58,7 @@ function Header() {
           <span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" />
         </button>
       </div>
-      </header>
-    </>
+    </header>
   )
 }
 

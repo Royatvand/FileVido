@@ -26,6 +26,50 @@
     <link rel="canonical" href="https://www.chartmasters.top/" />
     <title>زیرنویس فارسی آموزش ترید | ویدیوهای ترجمه‌شده ترید - چارت مسترز</title>
     <script>
+      // Keep the SEO fallback available without JavaScript, but avoid flashing it
+      // before the React application replaces the initial HTML.
+      document.documentElement.classList.add('cm-js')
+    </script>
+    <style>
+      html.cm-js,
+      html.cm-js body {
+        background: #080d0c;
+      }
+
+      html.cm-js #root:has(> [data-seo-fallback="true"]) {
+        display: grid;
+        min-height: 100vh;
+        min-height: 100dvh;
+        place-items: center;
+        background: #080d0c;
+      }
+
+      html.cm-js #root > [data-seo-fallback="true"] {
+        display: none !important;
+      }
+
+      html.cm-js #root:has(> [data-seo-fallback="true"])::after {
+        content: "";
+        width: 38px;
+        height: 38px;
+        border: 2px solid rgba(140, 242, 177, .14);
+        border-top-color: #8cf2b1;
+        border-radius: 50%;
+        animation: cm-initial-spinner .9s linear infinite;
+      }
+
+      @keyframes cm-initial-spinner {
+        to { transform: rotate(360deg); }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html.cm-js #root:has(> [data-seo-fallback="true"])::after {
+          animation: none;
+          border-top-color: rgba(140, 242, 177, .6);
+        }
+      }
+    </style>
+    <script>
       (function () {
         var files = {
           dastkhat: '/fonts/dastkhat/DastkhatFaNum-Variable.woff2',

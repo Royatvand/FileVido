@@ -44,7 +44,8 @@
         background: #080d0c;
       }
 
-      html.cm-js #root > [data-seo-fallback="true"] {
+      /* فال‌بک سئو (داخل #root یا، در صفحه ویدیو و اندیکاتور، قبل از آن) برای کاربران دارای JS مخفی می‌ماند */
+      html.cm-js [data-seo-fallback="true"] {
         display: none !important;
       }
 

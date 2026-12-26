@@ -10,6 +10,7 @@ function Header() {
   const headerRef = useRef(null)
   const path = useLocation().pathname.replace(/\/+$/, '') || '/'
   const isAbout = path === '/about'
+  const isMagazine = path === '/magazine' || path.startsWith('/article/')
   const isChart = path === '/chart'
   const isIndicators = path === '/indicators' || path.startsWith('/indicator/')
   const isVideos = path === '/videos' || path.startsWith('/video/')
@@ -43,6 +44,7 @@ function Header() {
         <nav className={`main-nav ${menuOpen ? 'open' : ''}`} id="main-nav" aria-label="منوی اصلی">
           <Link className={`nav-link ${!isAbout && !isVideos && !isChart && !isIndicators ? 'active' : ''}`} to="/">خانه</Link>
           <Link className={`nav-link ${isVideos ? 'active' : ''}`} to="/videos">ویدیوها</Link>
+          <Link className={`nav-link ${isMagazine ? 'active' : ''}`} to="/magazine">مجله</Link>
           <Link className={`nav-link ${isChart ? 'active' : ''}`} to="/chart">نمودار</Link>
           <Link className={`nav-link ${isIndicators ? 'active' : ''}`} to="/indicators">اندیکاتورها</Link>
           <Link className="nav-link" to="/#categories">دسته‌بندی‌ها</Link>

@@ -1,6 +1,8 @@
 import Header from './components/Header'
 import Footer from './components/Footer'
 import About from './pages/About'
+import Magazine from './pages/Magazine'
+import ArticlePage from './pages/ArticlePage'
 import NotFound from './pages/NotFound'
 import VideosSection from './components/VideosSection'
 import HomeIndicators from './components/HomeIndicators'
@@ -48,6 +50,9 @@ function App() {
   const path = pathname.replace(/\/+$/, '') || '/'
   const isHome = path === '/'
   const isAbout = path === '/about'
+  const isMagazine = path === '/magazine'
+  const articleMatch = path.match(/^\/article\/([^/]+)$/)
+  const articleSlug = articleMatch ? decodeURIComponent(articleMatch[1]) : null
   const isVideos = path === '/videos'
   const isChart = path === '/chart'
   const isIndicators = path === '/indicators'
@@ -93,6 +98,8 @@ function App() {
         description: 'دانلود اندیکاتورها و اسکریپت‌های آماده برای تریدینگ‌ویو (Pine Script) و متاتریدر ۴ و ۵ همراه با آموزش نصب و استفاده به زبان فارسی.',
         path: '/indicators',
       })
+    } else if (isMagazine) {
+      setPageSeo({ title: 'مجله ترید و آموزش بازارهای مالی | چارت مسترز', description: 'مقاله‌های تخصصی و کاربردی درباره ICT، اسمارت مانی، پرایس اکشن، مدیریت ریسک و روان‌شناسی معامله‌گری در چارت مسترز.', path: '/magazine' })
     } else if (isAbout) {
       setPageSeo({
         title: 'درباره چارت مسترز | آموزش بازارهای مالی با زیرنویس فارسی',
@@ -100,7 +107,7 @@ function App() {
         path: '/about',
       })
     }
-  }, [path, isHome, isVideos, isChart, isIndicators, isAbout])
+  }, [path, isHome, isVideos, isChart, isIndicators, isAbout, isMagazine])
 
   // Android-only: finish Google sign-in when the system browser returns through the deep link.
   useEffect(() => {
@@ -240,7 +247,7 @@ function App() {
         <main className="main-content"><Indicators /></main>
       ) : indicatorSlug ? (
         <IndicatorPage key={indicatorSlug} slug={indicatorSlug} />
-      ) : isAbout ? <About /> : courseId ? <CoursePage key={courseId} courseId={courseId} fallbackTitle={readSlugTitle(courseMatch[2])} /> : videoId ? <VideoPage key={videoId} videoId={videoId} /> : <NotFound />}
+      ) : isMagazine ? <main className="main-content"><Magazine /></main> : articleSlug ? <ArticlePage key={articleSlug} slug={articleSlug} /> : isAbout ? <About /> : courseId ? <CoursePage key={courseId} courseId={courseId} fallbackTitle={readSlugTitle(courseMatch[2])} /> : videoId ? <VideoPage key={videoId} videoId={videoId} /> : <NotFound />}
       {!isChart && <Footer />}
       {updateOverlay}
     </div>

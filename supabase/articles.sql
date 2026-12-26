@@ -12,6 +12,7 @@ create index if not exists articles_status_published_at_idx on public.articles(s
 create index if not exists articles_category_idx on public.articles(category);
 create index if not exists articles_tags_idx on public.articles using gin(tags);
 alter table public.articles enable row level security;
+revoke all on table public.articles from anon, authenticated;
 drop policy if exists "Public can read published articles" on public.articles;
 create policy "Public can read published articles" on public.articles for select to anon,authenticated using(status='published' or (auth.jwt()->'app_metadata'->>'role')='admin');
 drop policy if exists "Admins can insert articles" on public.articles;

@@ -455,16 +455,16 @@ function addArticleMetadata(html, article) {
   const description = cleanSeoText(article.seo_description || article.excerpt || article.title).slice(0, 160)
   const canonical = new URL('/article/' + encodeURIComponent(article.slug), SITE_URL).toString()
   const image = article.cover_url ? new URL(article.cover_url, SITE_URL).toString() : DEFAULT_OG_IMAGE
-  let output = html.replace(/<title>[\\s\\S]*?<\\/title>/i, '<title>' + escapeHtml(title) + '</title>')
+  let output = html.replace(/<title>[\s\S]*?<\/title>/i, '<title>' + escapeHtml(title) + '</title>')
   const setMeta = (attribute, key, content) => {
-    const tag = '<meta ' + attribute + '=\"' + key + '\" content=\"' + escapeHtml(content) + '\" />'
-    const marker = attribute + '=\"' + key + '\"'
+    const tag = '<meta ' + attribute + '="' + key + '" content="' + escapeHtml(content) + '" />'
+    const marker = attribute + '="' + key + '"'
     const index = output.indexOf(marker)
     if (index >= 0) {
       const start = output.lastIndexOf('<meta', index)
       const end = output.indexOf('>', index) + 1
       if (start >= 0 && end > 0) output = output.slice(0, start) + tag + output.slice(end)
-    } else output = output.replace('</head>', '  ' + tag + '\\n</head>')
+    } else output = output.replace('</head>', '  ' + tag + '\n</head>')
   }
   setMeta('name', 'description', description)
   setMeta('property', 'og:type', 'article')
@@ -476,15 +476,29 @@ function addArticleMetadata(html, article) {
   setMeta('name', 'twitter:title', title)
   setMeta('name', 'twitter:description', description)
   setMeta('name', 'twitter:image', image)
-  const canonicalTag = '<link rel=\"canonical\" href=\"' + escapeHtml(canonical) + '\" />'
-  const canonicalStart = output.indexOf('<link rel=\"canonical\"')
-  if (canonicalStart >= 0) { const end = output.indexOf('>', canonicalStart) + 1; output = output.slice(0, canonicalStart) + canonicalTag + output.slice(end) }
-  else output = output.replace('</head>', '  ' + canonicalTag + '\\n</head>')
-  const schema = { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: article.title, description, image: [image], datePublished: article.published_at || article.created_at, dateModified: article.updated_at || article.published_at || article.created_at, author: { '@type': 'Organization', name: article.author || 'ChartMasters' }, publisher: { '@type': 'Organization', name: 'ChartMasters', url: SITE_URL }, mainEntityOfPage: canonical, inLanguage: 'fa' }
-  const schemaTag = '<script type=\"application/ld+json\" data-article-schema=\"true\">' + JSON.stringify(schema).replace(/</g, '\\\\u003c') + '</script>'
-  const body = String(article.content || '').split(/\\r?\\n/).filter(Boolean).slice(0, 100).map(line => '<p>' + escapeHtml(line.replace(/^#{1,3}\\s*/, '').replace(/^[-*]\\s*/, '')) + '</p>').join('')
-  const fallbackBody = '<article><h1>' + escapeHtml(article.title) + '</h1><p>' + escapeHtml(description) + '</p>' + body + '<a href=\"/magazine\">مشاهده همه مقاله‌ها</a></article>'
-  return addSeoFallback(output.replace('</head>', '  ' + schemaTag + '\\n</head>'), { title: article.title, description, bodyHtml: fallbackBody }, true)
+  const canonicalTag = '<link rel="canonical" href="' + escapeHtml(canonical) + '" />'
+  const canonicalStart = output.indexOf('<link rel="canonical"')
+  if (canonicalStart >= 0) {
+    const end = output.indexOf('>', canonicalStart) + 1
+    output = output.slice(0, canonicalStart) + canonicalTag + output.slice(end)
+  } else output = output.replace('</head>', '  ' + canonicalTag + '\n</head>')
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: article.title,
+    description,
+    image: [image],
+    datePublished: article.published_at || article.created_at,
+    dateModified: article.updated_at || article.published_at || article.created_at,
+    author: { '@type': 'Organization', name: article.author || 'ChartMasters' },
+    publisher: { '@type': 'Organization', name: 'ChartMasters', url: SITE_URL },
+    mainEntityOfPage: canonical,
+    inLanguage: 'fa',
+  }
+  const schemaTag = '<script type="application/ld+json" data-article-schema="true">' + JSON.stringify(schema).replace(/</g, '\\u003c') + '</script>'
+  const body = String(article.content || '').split(/\r?\n/).filter(Boolean).slice(0, 100).map(line => '<p>' + escapeHtml(line.replace(/^#{1,3}\s*/, '').replace(/^[-*]\s*/, '')) + '</p>').join('')
+  const fallbackBody = '<article><h1>' + escapeHtml(article.title) + '</h1><p>' + escapeHtml(description) + '</p>' + body + '<a href="/magazine">مشاهده همه مقاله‌ها</a></article>'
+  return addSeoFallback(output.replace('</head>', '  ' + schemaTag + '\n</head>'), { title: article.title, description, bodyHtml: fallbackBody }, true)
 }
 
 async function publishedRowExists(table, slug) {
@@ -521,7 +535,7 @@ export async function resolveStatus(rawPath) {
     return exists === false ? 404 : 200
   }
   if (path === '/magazine') return 200
-  const articlePathMatch = path.match(/^\\/article\\/([^/]+)$/)
+  const articlePathMatch = path.match(/^\/article\/([^/]+)$/)
   if (articlePathMatch && SLUG_PATTERN.test(articlePathMatch[1])) return await getPublishedArticle(articlePathMatch[1]) === false ? 404 : 200
   const indicator = path.match(/^\/indicator\/([^/]+)$/)
   if (indicator && SLUG_PATTERN.test(indicator[1])) {
@@ -558,7 +572,7 @@ export default async function handler(request, response) {
       const video = await getPublishedVideo(videoMatch[1])
       if (video) html = addVideoMetadata(html, video, '/video/' + encodeURIComponent(video.slug))
     }
-    const articleMatch = normalizedPath.match(/^\\/article\\/([^/]+)$/)
+    const articleMatch = normalizedPath.match(/^\/article\/([^/]+)$/)
     if (status === 200 && articleMatch) {
       const article = await getPublishedArticle(articleMatch[1])
       if (article) html = addArticleMetadata(html, article)

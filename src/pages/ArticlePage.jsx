@@ -12,6 +12,7 @@ function renderContent(content = '', illustrationUrl = '', illustrationAlt = '')
     if (imageMatch) {
       flush()
       nodes.push(<figure className="article-inline-figure" key={index}><img src={imageMatch[2]} alt={imageMatch[1]} loading="lazy" /><figcaption>{imageMatch[1]}</figcaption></figure>)
+      illustrationInserted = true
     } else if (/^[-*] /.test(value)) list.push(<li key={index}>{value.slice(2)}</li>)
     else { flush(); if (value.startsWith('### ')) nodes.push(<h3 key={index}>{value.slice(4)}</h3>); else if (value.startsWith('## ') || value.startsWith('# ')) nodes.push(<h2 key={index}>{value.replace(/^#{1,2} /, '')}</h2>); else { nodes.push(<p key={index}>{value}</p>); if (illustrationUrl && !illustrationInserted) { nodes.push(<figure className="article-inline-figure" key={'illustration-' + index}><img src={illustrationUrl} alt={illustrationAlt || 'نمودار آموزشی'} loading="lazy" /><figcaption>نمودار آموزشی اختصاصی چارت مسترز</figcaption></figure>); illustrationInserted = true } } }
   })

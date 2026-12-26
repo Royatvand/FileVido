@@ -20,3 +20,5 @@
 }
 .article-inline-link{color:#38bdf8;text-decoration:underline;text-underline-offset:4px;font-weight:600}
 .article-inline-link:hover{color:#7dd3fc}
+
+.article-inline-figure{margin:30px 0 36px;padding:12px;border:1px solid rgba(140,242,177,.18);border-radius:16px;background:linear-gradient(145deg,rgba(24,43,33,.88),rgba(12,20,16,.96));overflow:hidden}.article-inline-figure img{display:block;width:100%;height:auto;aspect-ratio:1200/680;object-fit:contain;border-radius:10px}.article-inline-figure figcaption{margin:9px 5px 0;color:#91a398;font-size:11px;line-height:1.8;text-align:center}

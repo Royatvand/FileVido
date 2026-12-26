@@ -63,6 +63,16 @@ export default async function handler(_req, res) {
         }
       }
 
+      const articleResponse = await fetch(
+        `${supabaseUrl}/rest/v1/articles?select=slug,updated_at,published_at&status=eq.published&order=published_at.desc`,
+        { headers: { apikey: supabaseKey } },
+      )
+      if (articleResponse.ok) {
+        for (const article of await articleResponse.json()) {
+          if (article.slug) urls.push({ path: `/article/${encodeURIComponent(article.slug)}`, lastmod: toDate(article.updated_at || article.published_at) })
+        }
+      }
+
       // اگر جدول اندیکاتورها هنوز ساخته نشده باشد پاسخ خطا می‌دهد و فقط نادیده گرفته می‌شود
       const indicatorResponse = await fetch(
         `${supabaseUrl}/rest/v1/indicators?select=slug,created_at&status=eq.published&order=created_at.desc`,

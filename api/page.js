@@ -17,7 +17,7 @@ function toIsoDuration(value = '') {
 }
 
 const PRIVATE_PATH = /^\/(login|oauth\/consent|dashboard(\/|$)|admin)/
-const STATIC_PAGES = new Set(['/', '/videos', '/chart', '/indicators', '/about', '/login', '/oauth/consent', '/dashboard', '/dashboard/favorites', '/dashboard/history', '/dashboard/courses', '/dashboard/progress', '/dashboard/profile', '/dashboard/support', '/admin', '/admin/login'])
+const STATIC_PAGES = new Set(['/', '/videos', '/chart', '/indicators', '/about', '/prop-firms', '/login', '/oauth/consent', '/dashboard', '/dashboard/favorites', '/dashboard/history', '/dashboard/courses', '/dashboard/progress', '/dashboard/profile', '/dashboard/support', '/admin', '/admin/login'])
 const DEMO_SLUGS = new Set(demoVideos.map((video) => video.id))
 const SLUG_PATTERN = /^[^/\s]{1,200}$/
 const COURSE_PATH_PATTERN = /^\/course\/([^/]+)\/([^/]+)$/
@@ -79,6 +79,11 @@ const STATIC_SEO = {
     title: 'نمودار زنده بیت‌کوین | چارت مسترز',
     h1: 'نمودار زنده بیت‌کوین',
     description: 'نمودار قیمت بیت‌کوین را با ابزارهای تحلیل تکنیکال و بازه‌های زمانی مختلف در چارت مسترز بررسی کن.',
+  },
+  '/prop-firms': {
+    title: 'مقایسه پراپ‌فرم‌های ایرانی و کد تخفیف پراپ | چارت مسترز',
+    h1: 'بهترین پراپ‌فرم ایرانی کدام است؟',
+    description: 'مقایسه بهترین پراپ‌فرم‌های ایرانی از نظر سایز حساب، سهم سود، ریسک شناور و قانون اخبار؛ همراه با کد تخفیف پراپ‌فرم‌ها در مینی‌اپ چارت مسترز.',
   },
   '/about': {
     title: 'درباره چارت مسترز | آموزش بازارهای مالی با زیرنویس فارسی',

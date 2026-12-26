@@ -1,6 +1,7 @@
 import AnimatedText from '../components/animated/AnimatedText'
 import { Link } from 'react-router-dom'
 import Counter from '../components/animated/Counter'
+import './About.css'
 
 const padTwo = (value) => String(Math.round(value)).padStart(2, '0')
 
@@ -33,6 +34,19 @@ function About() {
           <span className="quote-mark">“</span>
           <p>هدف ما فقط ترجمه کلمات نیست؛ می‌خواهیم مسیر یادگیری را قابل‌دسترس‌تر کنیم.</p>
           <span className="quote-caption">CHARTMASTERS — OUR PURPOSE</span>
+        </div>
+      </section>
+
+      <section className="about-founder" aria-labelledby="about-founder-name">
+        <div className="about-founder-mark" aria-hidden="true">CM</div>
+        <div className="about-founder-content">
+          <span className="section-kicker">بنیان‌گذار</span>
+          <h2 id="about-founder-name">مهندس ابوالفضل رویتوند</h2>
+          <p className="about-founder-role">Founder <span>·</span> System Designer &amp; Developer</p>
+          <p className="about-founder-bio">
+            بنیان‌گذار چارت مسترز؛ مسئول طراحی و توسعه سیستم‌ها و تجربه دیجیتال مجموعه،
+            با تمرکز بر ساخت ابزارها و مسیرهای یادگیری کاربردی برای معامله‌گران.
+          </p>
         </div>
       </section>
 

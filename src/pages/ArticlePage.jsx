@@ -3,6 +3,16 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { setPageSeo } from '../lib/seo'
 import './Magazine.css'
+function renderInline(text) {
+  const parts = String(text).split(/(\[[^\]]+\]\([^)\s]+\))/g)
+  return parts.map((part, i) => {
+    const m = part.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/)
+    if (!m) return part
+    const [, label, href] = m
+    if (href.startsWith('/')) return <Link key={i} to={href} className="article-inline-link">{label}</Link>
+    return <a key={i} href={href} target="_blank" rel="noopener noreferrer" className="article-inline-link">{label}</a>
+  })
+}
 function renderContent(content = '', illustrationUrl = '', illustrationAlt = '') {
   const nodes = []; let list = []; let illustrationInserted = false
   const flush = () => { if (list.length) { nodes.push(<ul key={'list-' + nodes.length}>{list}</ul>); list = [] } }
@@ -13,10 +23,23 @@ function renderContent(content = '', illustrationUrl = '', illustrationAlt = '')
       flush()
       nodes.push(<figure className="article-inline-figure" key={index}><img src={imageMatch[2]} alt={imageMatch[1]} loading="lazy" /><figcaption>{imageMatch[1]}</figcaption></figure>)
       illustrationInserted = true
-    } else if (/^[-*] /.test(value)) list.push(<li key={index}>{value.slice(2)}</li>)
-    else { flush(); if (value.startsWith('### ')) nodes.push(<h3 key={index}>{value.slice(4)}</h3>); else if (value.startsWith('## ') || value.startsWith('# ')) nodes.push(<h2 key={index}>{value.replace(/^#{1,2} /, '')}</h2>); else { nodes.push(<p key={index}>{value}</p>); if (illustrationUrl && !illustrationInserted) { nodes.push(<figure className="article-inline-figure" key={'illustration-' + index}><img src={illustrationUrl} alt={illustrationAlt || 'نمودار آموزشی'} loading="lazy" /><figcaption>نمودار آموزشی اختصاصی چارت مسترز</figcaption></figure>); illustrationInserted = true } } }
+    } else if (/^[-*] /.test(value)) list.push(<li key={index}>{renderInline(value.slice(2))}</li>)
+    else {
+      flush()
+      if (value.startsWith('### ')) nodes.push(<h3 key={index}>{renderInline(value.slice(4))}</h3>)
+      else if (value.startsWith('## ') || value.startsWith('# ')) nodes.push(<h2 key={index}>{renderInline(value.replace(/^#{1,2} /, ''))}</h2>)
+      else {
+        nodes.push(<p key={index}>{renderInline(value)}</p>)
+        if (illustrationUrl && !illustrationInserted) {
+          nodes.push(<figure className="article-inline-figure" key={'illustration-' + index}><img src={illustrationUrl} alt={illustrationAlt || 'نمودار آموزشی'} loading="lazy" /><figcaption>نمودار آموزشی اختصاصی چارت مسترز</figcaption></figure>)
+          illustrationInserted = true
+        }
+      }
+    }
   })
-  flush(); if (illustrationUrl && !illustrationInserted) nodes.push(<figure className="article-inline-figure" key="article-illustration"><img src={illustrationUrl} alt={illustrationAlt || 'نمودار آموزشی'} loading="lazy" /><figcaption>نمودار آموزشی اختصاصی چارت مسترز</figcaption></figure>); return nodes
+  flush()
+  if (illustrationUrl && !illustrationInserted) nodes.push(<figure className="article-inline-figure" key="article-illustration"><img src={illustrationUrl} alt={illustrationAlt || 'نمودار آموزشی'} loading="lazy" /><figcaption>نمودار آموزشی اختصاصی چارت مسترز</figcaption></figure>)
+  return nodes
 }
 function ArticlePage({ slug }) {
   const [article, setArticle] = useState(null), [loading, setLoading] = useState(true), [error, setError] = useState('')

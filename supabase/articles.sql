@@ -1,13 +1,14 @@
 -- ChartMasters Magazine. Run in Supabase SQL Editor before using the magazine.
 create table if not exists public.articles (
  id uuid primary key default gen_random_uuid(), title text not null, slug text not null unique,
- excerpt text not null default '', content text not null default '', cover_url text,
+ excerpt text not null default '', content text not null default '', cover_url text, illustration_url text,
  category text not null default 'ICT', tags text[] not null default '{}',
  author text not null default 'تحریریه چارت مسترز',
  status text not null default 'draft' check (status in ('draft','published')),
  is_featured boolean not null default false, seo_title text, seo_description text,
  created_at timestamptz not null default now(), updated_at timestamptz not null default now(), published_at timestamptz
 );
+alter table public.articles add column if not exists illustration_url text;
 create index if not exists articles_status_published_at_idx on public.articles(status,published_at desc nulls last);
 create index if not exists articles_category_idx on public.articles(category);
 create index if not exists articles_tags_idx on public.articles using gin(tags);

@@ -3,13 +3,23 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { setPageSeo } from '../lib/seo'
 import './Magazine.css'
+function renderInline(text) {
+  const parts = String(text).split(/(\[[^\]]+\]\([^)\s]+\))/g)
+  return parts.map((part, i) => {
+    const m = part.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/)
+    if (!m) return part
+    const [, label, href] = m
+    if (href.startsWith('/')) return <Link key={i} to={href} className="article-inline-link">{label}</Link>
+    return <a key={i} href={href} target="_blank" rel="noopener noreferrer" className="article-inline-link">{label}</a>
+  })
+}
 function renderContent(content = '') {
   const nodes = []; let list = []
   const flush = () => { if (list.length) { nodes.push(<ul key={'list-' + nodes.length}>{list}</ul>); list = [] } }
   String(content).split(/\r?\n/).forEach((line, index) => {
     const value = line.trim(); if (!value) return
-    if (/^[-*] /.test(value)) list.push(<li key={index}>{value.slice(2)}</li>)
-    else { flush(); if (value.startsWith('### ')) nodes.push(<h3 key={index}>{value.slice(4)}</h3>); else if (value.startsWith('## ') || value.startsWith('# ')) nodes.push(<h2 key={index}>{value.replace(/^#{1,2} /, '')}</h2>); else nodes.push(<p key={index}>{value}</p>) }
+    if (/^[-*] /.test(value)) list.push(<li key={index}>{renderInline(value.slice(2))}</li>)
+    else { flush(); if (value.startsWith('### ')) nodes.push(<h3 key={index}>{renderInline(value.slice(4))}</h3>); else if (value.startsWith('## ') || value.startsWith('# ')) nodes.push(<h2 key={index}>{renderInline(value.replace(/^#{1,2} /, ''))}</h2>); else nodes.push(<p key={index}>{renderInline(value)}</p>) }
   })
   flush(); return nodes
 }

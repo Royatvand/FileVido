@@ -18,3 +18,5 @@
  .article-content h3{font-size:17px}
  .article-cover{margin:24px 0;min-height:180px}
 }
+.article-inline-link{color:#38bdf8;text-decoration:underline;text-underline-offset:4px;font-weight:600}
+.article-inline-link:hover{color:#7dd3fc}

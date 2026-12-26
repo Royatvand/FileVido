@@ -8,7 +8,7 @@ function renderContent(content = '') {
   const flush = () => { if (list.length) { nodes.push(<ul key={'list-' + nodes.length}>{list}</ul>); list = [] } }
   String(content).split(/\r?\n/).forEach((line, index) => {
     const value = line.trim(); if (!value) return
-    const imageMatch = value.match(/^!\\[([^\\]]*)\\]\\((\\/images\\/articles\\/[a-z0-9-]+\\.svg)\\)$/)
+    const imageMatch = value.match(/^!\[([^\]]*)\]\((\/images\/articles\/[a-z0-9-]+\.svg)\)$/)
     if (imageMatch) {
       flush()
       nodes.push(<figure className="article-inline-figure" key={index}><img src={imageMatch[2]} alt={imageMatch[1]} loading="lazy" /><figcaption>{imageMatch[1]}</figcaption></figure>)

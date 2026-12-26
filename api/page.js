@@ -17,7 +17,7 @@ function toIsoDuration(value = '') {
 }
 
 const PRIVATE_PATH = /^\/(login|oauth\/consent|dashboard(\/|$)|admin)/
-const STATIC_PAGES = new Set(['/magazine', '/', '/videos', '/chart', '/indicators', '/about', '/login', '/oauth/consent', '/dashboard', '/dashboard/favorites', '/dashboard/history', '/dashboard/courses', '/dashboard/progress', '/dashboard/profile', '/dashboard/support', '/admin', '/admin/login'])
+const STATIC_PAGES = new Set(['/article-preview', '/magazine', '/', '/videos', '/chart', '/indicators', '/about', '/login', '/oauth/consent', '/dashboard', '/dashboard/favorites', '/dashboard/history', '/dashboard/courses', '/dashboard/progress', '/dashboard/profile', '/dashboard/support', '/admin', '/admin/login'])
 const DEMO_SLUGS = new Set(demoVideos.map((video) => video.id))
 const SLUG_PATTERN = /^[^/\s]{1,200}$/
 const COURSE_PATH_PATTERN = /^\/course\/([^/]+)\/([^/]+)$/
@@ -60,6 +60,7 @@ function renderCourseLinks(courses) {
 }
 
 const STATIC_SEO = {
+  '/article-preview': { title: 'ساختار بازار در ICT؛ از تشخیص جهت تا ورود | چارت مسترز', h1: 'ساختار بازار در ICT؛ از تشخیص جهت تا ورود', description: 'آموزش کاربردی ساختار بازار در ICT؛ آشنایی با BOS، CHOCH و Displacement همراه با مثال و چک‌لیست تحلیل.' },
   '/': {
     title: 'زیرنویس فارسی آموزش ترید | ویدیوهای ترجمه‌شده ترید - چارت مسترز',
     h1: 'آموزش ترید با زیرنویس فارسی',

@@ -3,6 +3,7 @@ import Footer from './components/Footer'
 import About from './pages/About'
 import Magazine from './pages/Magazine'
 import ArticlePage from './pages/ArticlePage'
+import ArticlePreview from './pages/ArticlePreview'
 import NotFound from './pages/NotFound'
 import VideosSection from './components/VideosSection'
 import HomeIndicators from './components/HomeIndicators'
@@ -51,6 +52,7 @@ function App() {
   const isHome = path === '/'
   const isAbout = path === '/about'
   const isMagazine = path === '/magazine'
+  const isArticlePreview = path === '/article-preview'
   const articleMatch = path.match(/^\/article\/([^/]+)$/)
   const articleSlug = articleMatch ? decodeURIComponent(articleMatch[1]) : null
   const isVideos = path === '/videos'
@@ -247,7 +249,7 @@ function App() {
         <main className="main-content"><Indicators /></main>
       ) : indicatorSlug ? (
         <IndicatorPage key={indicatorSlug} slug={indicatorSlug} />
-      ) : isMagazine ? <main className="main-content"><Magazine /></main> : articleSlug ? <ArticlePage key={articleSlug} slug={articleSlug} /> : isAbout ? <About /> : courseId ? <CoursePage key={courseId} courseId={courseId} fallbackTitle={readSlugTitle(courseMatch[2])} /> : videoId ? <VideoPage key={videoId} videoId={videoId} /> : <NotFound />}
+      ) : isArticlePreview ? <ArticlePreview /> : isMagazine ? <main className="main-content"><Magazine /></main> : articleSlug ? <ArticlePage key={articleSlug} slug={articleSlug} /> : isAbout ? <About /> : courseId ? <CoursePage key={courseId} courseId={courseId} fallbackTitle={readSlugTitle(courseMatch[2])} /> : videoId ? <VideoPage key={videoId} videoId={videoId} /> : <NotFound />}
       {!isChart && <Footer />}
       {updateOverlay}
     </div>

@@ -17,7 +17,7 @@ function toIsoDuration(value = '') {
 }
 
 const PRIVATE_PATH = /^\/(login|oauth\/consent|dashboard(\/|$)|admin)/
-const STATIC_PAGES = new Set(['/', '/videos', '/chart', '/indicators', '/about', '/login', '/oauth/consent', '/dashboard', '/dashboard/favorites', '/dashboard/history', '/dashboard/courses', '/dashboard/progress', '/dashboard/profile', '/dashboard/support', '/admin', '/admin/login'])
+const STATIC_PAGES = new Set(['/article-preview', '/magazine', '/', '/videos', '/chart', '/indicators', '/about', '/login', '/oauth/consent', '/dashboard', '/dashboard/favorites', '/dashboard/history', '/dashboard/courses', '/dashboard/progress', '/dashboard/profile', '/dashboard/support', '/admin', '/admin/login'])
 const DEMO_SLUGS = new Set(demoVideos.map((video) => video.id))
 const SLUG_PATTERN = /^[^/\s]{1,200}$/
 const COURSE_PATH_PATTERN = /^\/course\/([^/]+)\/([^/]+)$/
@@ -60,11 +60,13 @@ function renderCourseLinks(courses) {
 }
 
 const STATIC_SEO = {
+  '/article-preview': { title: 'ساختار بازار در ICT؛ از تشخیص جهت تا ورود | چارت مسترز', h1: 'ساختار بازار در ICT؛ از تشخیص جهت تا ورود', description: 'آموزش کاربردی ساختار بازار در ICT؛ آشنایی با BOS، CHOCH و Displacement همراه با مثال و چک‌لیست تحلیل.' },
   '/': {
     title: 'زیرنویس فارسی آموزش ترید | ویدیوهای ترجمه‌شده ترید - چارت مسترز',
     h1: 'آموزش ترید با زیرنویس فارسی',
     description: 'دوره‌ها و ویدیوهای منتخب ICT، اسمارت مانی و پرایس اکشن را با ترجمه فارسی دنبال کن؛ مفاهیم تخصصی بازار، به زبان خودت.',
   },
+  '/magazine': { title: 'مجله ترید و آموزش بازارهای مالی | چارت مسترز', h1: 'مجله تخصصی ترید و بازارهای مالی', description: 'مقاله‌های تخصصی و کاربردی درباره ICT، اسمارت مانی، پرایس اکشن، مدیریت ریسک و روان‌شناسی معامله‌گری در چارت مسترز.' },
   '/videos': {
     title: 'دوره‌های آموزش ترید با زیرنویس فارسی | چارت مسترز',
     h1: 'دوره‌ها و ویدیوهای آموزش ترید',
@@ -443,6 +445,63 @@ async function loadIndexHtml(request) {
   }
 }
 
+async function getPublishedArticle(slug) {
+  if (!SLUG_PATTERN.test(slug)) return false
+  const rows = await supabaseGet('articles?select=id,title,slug,excerpt,content,cover_url,category,tags,author,created_at,published_at,updated_at,seo_title,seo_description&slug=eq.' + encodeURIComponent(slug) + '&status=eq.published&limit=1')
+  return rows === null ? null : rows[0] || false
+}
+
+function addArticleMetadata(html, article) {
+  const title = cleanSeoText(article.seo_title || article.title + ' | چارت مسترز').slice(0, 70)
+  const description = cleanSeoText(article.seo_description || article.excerpt || article.title).slice(0, 160)
+  const canonical = new URL('/article/' + encodeURIComponent(article.slug), SITE_URL).toString()
+  const image = article.cover_url ? new URL(article.cover_url, SITE_URL).toString() : DEFAULT_OG_IMAGE
+  let output = html.replace(/<title>[\s\S]*?<\/title>/i, '<title>' + escapeHtml(title) + '</title>')
+  const setMeta = (attribute, key, content) => {
+    const tag = '<meta ' + attribute + '="' + key + '" content="' + escapeHtml(content) + '" />'
+    const marker = attribute + '="' + key + '"'
+    const index = output.indexOf(marker)
+    if (index >= 0) {
+      const start = output.lastIndexOf('<meta', index)
+      const end = output.indexOf('>', index) + 1
+      if (start >= 0 && end > 0) output = output.slice(0, start) + tag + output.slice(end)
+    } else output = output.replace('</head>', '  ' + tag + '\n</head>')
+  }
+  setMeta('name', 'description', description)
+  setMeta('property', 'og:type', 'article')
+  setMeta('property', 'og:title', title)
+  setMeta('property', 'og:description', description)
+  setMeta('property', 'og:url', canonical)
+  setMeta('property', 'og:image', image)
+  setMeta('name', 'twitter:card', 'summary_large_image')
+  setMeta('name', 'twitter:title', title)
+  setMeta('name', 'twitter:description', description)
+  setMeta('name', 'twitter:image', image)
+  const canonicalTag = '<link rel="canonical" href="' + escapeHtml(canonical) + '" />'
+  const canonicalStart = output.indexOf('<link rel="canonical"')
+  if (canonicalStart >= 0) {
+    const end = output.indexOf('>', canonicalStart) + 1
+    output = output.slice(0, canonicalStart) + canonicalTag + output.slice(end)
+  } else output = output.replace('</head>', '  ' + canonicalTag + '\n</head>')
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: article.title,
+    description,
+    image: [image],
+    datePublished: article.published_at || article.created_at,
+    dateModified: article.updated_at || article.published_at || article.created_at,
+    author: { '@type': 'Organization', name: article.author || 'ChartMasters' },
+    publisher: { '@type': 'Organization', name: 'ChartMasters', url: SITE_URL },
+    mainEntityOfPage: canonical,
+    inLanguage: 'fa',
+  }
+  const schemaTag = '<script type="application/ld+json" data-article-schema="true">' + JSON.stringify(schema).replace(/</g, '\\u003c') + '</script>'
+  const body = String(article.content || '').split(/\r?\n/).filter(Boolean).slice(0, 100).map(line => '<p>' + escapeHtml(line.replace(/^#{1,3}\s*/, '').replace(/^[-*]\s*/, '')) + '</p>').join('')
+  const fallbackBody = '<article><h1>' + escapeHtml(article.title) + '</h1><p>' + escapeHtml(description) + '</p>' + body + '<a href="/magazine">مشاهده همه مقاله‌ها</a></article>'
+  return addSeoFallback(output.replace('</head>', '  ' + schemaTag + '\n</head>'), { title: article.title, description, bodyHtml: fallbackBody }, true)
+}
+
 async function publishedRowExists(table, slug) {
   const supabaseUrl = process.env.VITE_SUPABASE_URL
   const supabaseKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -476,6 +535,9 @@ export async function resolveStatus(rawPath) {
     const exists = DEMO_SLUGS.has(video[1]) || await publishedRowExists('videos', video[1])
     return exists === false ? 404 : 200
   }
+  if (path === '/magazine') return 200
+  const articlePathMatch = path.match(/^\/article\/([^/]+)$/)
+  if (articlePathMatch && SLUG_PATTERN.test(articlePathMatch[1])) return await getPublishedArticle(articlePathMatch[1]) === false ? 404 : 200
   const indicator = path.match(/^\/indicator\/([^/]+)$/)
   if (indicator && SLUG_PATTERN.test(indicator[1])) {
     return await publishedRowExists('indicators', indicator[1]) === false ? 404 : 200
@@ -511,12 +573,17 @@ export default async function handler(request, response) {
       const video = await getPublishedVideo(videoMatch[1])
       if (video) html = addVideoMetadata(html, video, '/video/' + encodeURIComponent(video.slug))
     }
+    const articleMatch = normalizedPath.match(/^\/article\/([^/]+)$/)
+    if (status === 200 && articleMatch) {
+      const article = await getPublishedArticle(articleMatch[1])
+      if (article) html = addArticleMetadata(html, article)
+    }
     const indicatorMatch = normalizedPath.match(/^\/indicator\/([^/]+)$/)
     if (status === 200 && indicatorMatch) {
       const indicator = await getPublishedIndicator(indicatorMatch[1])
       if (indicator) html = addIndicatorMetadata(html, indicator, '/indicator/' + encodeURIComponent(indicator.slug))
     }
-    if (status === 200 && !courseMatch && !videoMatch && !indicatorMatch) {
+    if (status === 200 && !courseMatch && !videoMatch && !indicatorMatch && !articleMatch) {
       const listLimit = normalizedPath === '/' ? 12 : normalizedPath === '/videos' ? 60 : 0
       html = addStaticPageSeo(html, normalizedPath, listLimit ? await getPublishedCourses(listLimit) : [])
     }

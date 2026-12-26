@@ -10,6 +10,7 @@ import AdminSupportTickets from '../components/AdminSupportTickets'
 import AdminAnalytics from '../components/AdminAnalytics'
 import AdminApiVideoPreview from '../components/AdminApiVideoPreview'
 import AdminAds from '../components/AdminAds'
+import AdminArticles from '../components/AdminArticles'
 import { extractAparatId } from '../lib/aparat'
 import { Link, useNavigate } from 'react-router-dom'
 import { LuVideo, LuCirclePlus, LuFolderTree, LuListVideo, LuImage, LuChartCandlestick, LuSmartphone, LuExternalLink, LuLogOut, LuFilm, LuCircleCheck, LuPencilLine, LuLayers, LuLifeBuoy, LuChartNoAxesCombined, LuMic, LuMegaphone, LuShieldCheck } from 'react-icons/lu'
@@ -35,6 +36,7 @@ const ADMIN_NAV = [
     { id: 'banners', label: 'اسلایدر', Icon: LuImage },
     { id: 'ads', label: 'مدیریت تبلیغات', Icon: LuMegaphone },
     { id: 'indicators', label: 'اندیکاتورها', Icon: LuChartCandlestick },
+    { id: 'articles', label: 'مقالات', Icon: LuPencilLine },
   ] },
   { label: 'تحلیل و رشد', items: [
     { id: 'analytics', label: 'آمار سایت', Icon: LuChartNoAxesCombined },
@@ -265,6 +267,7 @@ function AdminDashboard() {
                 : activeTab === 'admins' ? 'مدیریت ادمین‌ها'
                 : activeTab === 'support-tickets' ? 'تیکت‌های پشتیبانی'
                   : activeTab === 'analytics' ? 'آمار سایت'
+                    : activeTab === 'articles' ? 'مدیریت مقالات'
                     : 'دسته‌بندی‌ها'
 
   return (
@@ -372,6 +375,7 @@ function AdminDashboard() {
         {activeTab === 'admins' && <AdminAdmins onNotice={setNotice} />}
         {activeTab === 'support-tickets' && <AdminSupportTickets onNotice={setNotice} />}
         {activeTab === 'analytics' && <AdminAnalytics />}
+        {activeTab === 'articles' && <AdminArticles onNotice={setNotice} />}
 
         {activeTab === 'categories' && (
           <div className="admin-panel">

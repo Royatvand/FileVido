@@ -8,7 +8,11 @@ function renderContent(content = '') {
   const flush = () => { if (list.length) { nodes.push(<ul key={'list-' + nodes.length}>{list}</ul>); list = [] } }
   String(content).split(/\r?\n/).forEach((line, index) => {
     const value = line.trim(); if (!value) return
-    if (/^[-*] /.test(value)) list.push(<li key={index}>{value.slice(2)}</li>)
+    const imageMatch = value.match(/^!\\[([^\\]]*)\\]\\((\\/images\\/articles\\/[a-z0-9-]+\\.svg)\\)$/)
+    if (imageMatch) {
+      flush()
+      nodes.push(<figure className="article-inline-figure" key={index}><img src={imageMatch[2]} alt={imageMatch[1]} loading="lazy" /><figcaption>{imageMatch[1]}</figcaption></figure>)
+    } else if (/^[-*] /.test(value)) list.push(<li key={index}>{value.slice(2)}</li>)
     else { flush(); if (value.startsWith('### ')) nodes.push(<h3 key={index}>{value.slice(4)}</h3>); else if (value.startsWith('## ') || value.startsWith('# ')) nodes.push(<h2 key={index}>{value.replace(/^#{1,2} /, '')}</h2>); else nodes.push(<p key={index}>{value}</p>) }
   })
   flush(); return nodes

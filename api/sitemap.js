@@ -13,7 +13,7 @@ function escapeXml(value = '') {
 }
 
 export default async function handler(_req, res) {
-  const urls = ['/', '/videos', '/chart', '/indicators', '/about'].map((path) => ({ path }))
+  const urls = ['/', '/videos', '/chart', '/indicators', '/about', '/prop-firms'].map((path) => ({ path }))
   const toDate = (value) => (value && !Number.isNaN(Date.parse(value)) ? new Date(value).toISOString().slice(0, 10) : undefined)
 
   try {
